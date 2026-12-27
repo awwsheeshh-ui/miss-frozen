@@ -1,3 +1,5 @@
+import { scheduleJob } from '../scheduling/jobs.js';
+import { protectKey, protectionDueAt } from '../scheduling/sources.js';
 /**
  * Persistent shinobi/user RPG state — the only place that touches
  * shinobi_state, user_skills, rpg_tx and users.equipped.
@@ -258,6 +260,15 @@ export async function activateProtection(telegramId) {
     UPDATE user_skills SET protected_until = ${until}
     WHERE telegram_id = ${telegramId} AND protected_until <= ${t}
   `);
+  if (won.rowsAffected > 0) {
+    await scheduleJob({
+      key: protectKey(telegramId, until),
+      type: 'protect',
+      dueAt: protectionDueAt(until, t),
+      userId: telegramId,
+      payload: { telegramId, until },
+    });
+  }
   if (won.rowsAffected === 0) {
     const s2 = await getUserSkills(telegramId);
     return { ok: false, protectedUntil: s2.protectedUntil };

@@ -31,3 +31,25 @@ export class InputFile {
   constructor(value, filename) { this.value = value; this.filename = filename; }
 }
 export const FormData = globalThis.FormData;
+
+/**
+ * Native background tasks. Tests read `enqueued` and may replace `enqueueImpl`
+ * to simulate refusal (LIMIT_EXCEEDED, AT_MILLISECONDS, ...).
+ */
+export const tasks = {
+  enqueued: [],
+  enqueueImpl: null,
+  async enqueue(name, input, opts) {
+    if (this.enqueueImpl) return this.enqueueImpl(name, input, opts);
+    this.enqueued.push({ name, input, opts });
+    return { ok: true };
+  },
+};
+export class TaskError extends Error {
+  constructor(type, description, parameters) {
+    super(description || type);
+    this.type = type;
+    this.description = description;
+    this.parameters = parameters;
+  }
+}

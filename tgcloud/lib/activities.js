@@ -1,7 +1,11 @@
 import { db } from 'sdk';
 import { sql } from 'sdk/db';
 import { fmt } from './store.js';
-import { escapeHtml, mention } from './texts.js';
+import { escapeHtml, mention, render } from './texts.js';
+import { send } from './chat.js';
+import { scheduleJob, deliverOutbox, persistPayload } from './scheduling/jobs.js';
+import { activityKey } from './scheduling/sources.js';
+import { unixNow } from './scheduling/time.js';
 import { dueText } from './rpg/time.js';
 import {
   getShinobiState, isExhausted, recordPatrolCompletion, resetPatrolStreak,
@@ -316,6 +320,85 @@ export async function settleOwn(user) {
   return { blocks, dms };
 }
 
+/**
+ * Settle exactly one session, identified by its start time, once it is due.
+ * Used by the native `completeActivity` task. Returns the finished result, or
+ * null when the session is not due, was already settled by a manual claim, or
+ * belongs to a newer session. The guarded UPDATE inside finish() is the claim.
+ */
+export async function settleActivityRow(telegramId, shinobi, startedAt) {
+  const t = unixNow();
+  const a = await db.get(sql`
+    SELECT telegram_id, shinobi, kind, started_at, ends_at, base_roll, cooldown_sec, chat_id
+    FROM activities
+    WHERE telegram_id = ${telegramId} AND shinobi = ${shinobi}
+      AND status = 'active' AND kind <> 'pet'
+      AND started_at = ${startedAt} AND ends_at <= ${t}
+  `);
+  if (!a) return null;
+  return finish(a);
+}
+
+/**
+ * Messages for one finished patrol/mission, in delivery order: the group card
+ * (group sessions only) and the short DM. Text is rendered now so a retry
+ * sends exactly what was prepared.
+ */
+export function activityReturnOutbox(r) {
+  const who = { id: r.id, first_name: r.name };
+  const keyboard = {
+    inline_keyboard: [[{
+      text: r.kind === 'pet' ? '🐾 Open Pets' : 'claim 🍥 reward',
+      callback_data: r.kind === 'pet' ? `pet_me:${r.id}` : `map_loc_hokage:${r.id}`,
+      style: 'success',
+    }]],
+  };
+  const out = [];
+  if (r.chatId && r.chatId < 0) {
+    out.push({ kind: 'group', chatId: r.chatId, text: render(who, remindText(r)), kb: keyboard });
+  }
+  out.push({ kind: 'dm', chatId: r.id, text: render(who, dmText(r)), kb: keyboard });
+  return out;
+}
+
+/** Send one prepared scheduled message (group or DM). */
+export function sendScheduledMessage(m) {
+  return send(m.chatId, {
+    text: m.text,
+    parse_mode: 'HTML',
+    reply_markup: m.kb,
+    disable_reply_target: true,
+  });
+}
+
+/**
+ * Work for one `activity` job. Settles the session at most once, stores the
+ * prepared messages in the job, then delivers them. A retry after a failed
+ * delivery resumes from the stored outbox and never settles a second time.
+ */
+export async function workActivity(job) {
+  const p = job.payload;
+  if (Array.isArray(p.outbox)) {
+    await deliverOutbox(job, p.outbox, sendScheduledMessage);
+    return {};
+  }
+  const r = await settleActivityRow(p.telegramId, p.shinobi, p.startedAt);
+  if (!r) {
+    const row = await db.get(sql`
+      SELECT ends_at FROM activities
+      WHERE telegram_id = ${p.telegramId} AND shinobi = ${p.shinobi}
+        AND status = 'active' AND kind <> 'pet' AND started_at = ${p.startedAt}
+    `);
+    if (row && Number(row.ends_at) > unixNow()) return { reschedule: Number(row.ends_at) };
+    return { stale: true };
+  }
+  job.payload.outbox = activityReturnOutbox(r);
+  job.payload.outboxIdx = 0;
+  await persistPayload(job);
+  await deliverOutbox(job, job.payload.outbox, sendScheduledMessage);
+  return {};
+}
+
 // Finished activities of ALL users. Called on every incoming message
 // (no scheduler), so reminders arrive when the bot is next used.
 export async function sweepActivities() {
@@ -487,6 +570,14 @@ async function dispatch(user, kind, rawName, chatId) {
       return { status: 'failed' };
     }
   }
+  await scheduleJob({
+    key: activityKey(id, shinobi, t),
+    type: 'activity',
+    dueAt: t + duration,
+    userId: id,
+    chatId,
+    payload: { telegramId: id, shinobi, startedAt: t, endsAt: t + duration, chatId, kind },
+  });
   return { status: 'ok', shinobi, endsAt: t + duration };
 }
 

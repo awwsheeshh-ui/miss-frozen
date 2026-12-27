@@ -5,8 +5,10 @@
  * shield (or a revive) ends — that is what /byakugan is for. The owner instead
  * gets ONE DM shortly before the shield drops, with a live countdown.
  *
- * There is no scheduler in this bot: `sweepProtectionReminders()` runs on the
- * same lazily-triggered path as the activity/clone sweeps.
+ * Delivery is native: `activateProtection` records a `protect` job due
+ * PROTECTION_REMINDER_WINDOW_SEC before the shield ends, and the
+ * `sendProtectionReminder` task runs `workProtectionReminder`. Renewed or
+ * replaced shields produce a new job key, so an old reminder never fires.
  */
 
 import { db } from 'sdk';
@@ -14,8 +16,10 @@ import { sql } from 'sdk/db';
 import { api } from '../message_api.js';
 import { style, mention } from '../texts.js';
 import { ensureAccountSchema, once } from './state.js';
+import { TemporaryFailure, classifyError } from '../scheduling/jobs.js';
+import { unixNow } from '../scheduling/time.js';
 
-const now = () => Math.floor(Date.now() / 1000);
+const now = () => unixNow();
 
 /** Reminder window: ~2–3 hours before the shield ends. */
 export const PROTECTION_REMINDER_WINDOW_SEC = 3 * 3600;
@@ -93,4 +97,40 @@ export async function sweepProtectionReminders(t = now()) {
     console.error('[protect reminders]', e?.message || e);
   }
   return sent;
+}
+
+/**
+ * Work for one `protect` job. Sends at most one reminder per shield: the
+ * `protect_reminder:<id>:<until>` key is claimed before sending, and it is
+ * released only on a temporary failure so the retry can send.
+ */
+export async function workProtectionReminder(job) {
+  const id = Number(job.payload.telegramId);
+  const until = Number(job.payload.until);
+  const t = now();
+  const row = await db.get(sql`SELECT protected_until AS until FROM user_skills WHERE telegram_id = ${id}`);
+  // The shield was renewed, replaced or already ended: this reminder is stale.
+  if (!row || Number(row.until) !== until || until <= t) return { stale: true };
+  if (t < until - PROTECTION_REMINDER_WINDOW_SEC) {
+    return { reschedule: until - PROTECTION_REMINDER_WINDOW_SEC };
+  }
+  const key = `protect_reminder:${id}:${until}`;
+  if (!(await once(key))) return { stale: true };
+  const u = await db.get(sql`SELECT first_name, username FROM users WHERE telegram_id = ${id}`);
+  const user = { id, first_name: (u && u.first_name) || 'Shinobi', username: u ? u.username : null };
+  try {
+    await api.sendMessage({
+      chat_id: id,
+      text: style(protectionReminderText(user, until, t)),
+      parse_mode: 'HTML',
+    });
+  } catch (e) {
+    if (classifyError(e).retry) {
+      await release(key);
+      throw new TemporaryFailure(e);
+    }
+    // Permanent (bot blocked / never opened in private): keep the key, do not resend.
+    console.error('[protect reminder dm] permanent failure', e?.code || '', e?.description || e?.message || e);
+  }
+  return {};
 }

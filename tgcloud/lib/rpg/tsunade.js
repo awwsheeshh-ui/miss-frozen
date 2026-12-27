@@ -2,9 +2,10 @@
  * Hidden Tsunade discovery — /search_tsuna.
  * Requires Naruto + Jiraiya on the roster. Each session lasts 6 hours and
  * costs 600 chakra (charged when the search starts); up to 2 sessions may
- * START per IST day. There is no scheduler and no
- * automatic completion report: the user invokes /search_tsuna again to
- * resolve a finished session. Timestamps are persisted (restart-safe).
+ * START per IST day. Completion is native: the session records a
+ * `tsunade` job due at its end, and the `completeTsunadeSearch` task resolves
+ * it once and sends the report. /search_tsuna still resolves a finished
+ * session on demand, and both paths are guarded by the status flip.
  *
  * Discovery roll mirrors the existing Jiraiya formula (activities.jiraiyaFound):
  * escalating odds, guaranteed by the 10th completed search.
@@ -21,6 +22,9 @@ import { abilityCheckKeyboard } from '../ability.js';
 import { todayKey } from '../economy.js';
 import { dueText, istDateTime, istHm, isToday, inRemaining } from './time.js';
 import { P, quote } from '../rich.js';
+import { scheduleJob, persistPayload, deliverOutbox } from '../scheduling/jobs.js';
+import { tsunadeKey } from '../scheduling/sources.js';
+import { unixNow } from '../scheduling/time.js';
 import {
   ensureShinobiState,
 } from './state.js';
@@ -198,6 +202,15 @@ export async function handleSearchTsuna(message) {
     return `「𝐂𝐇𝐀𝐊𝐑𝐀 𝐃𝐄𝐏𝐋𝐄𝐓𝐄𝐃」\n\nRequired: chakra x ${SEARCH_CHAKRA_COST} ⚡\nAvailable: chakra x ${await chakraQty(id)} ⚡\n\n» Use /claim or /buy chakra 100.`;
   }
 
+  // Native completion: the task resolves this session when it ends.
+  await scheduleJob({
+    key: tsunadeKey(id, startsAt),
+    type: 'tsunade',
+    dueAt: endsAt,
+    userId: id,
+    payload: { telegramId: id, startedAt: startsAt, endsAt },
+  });
+
   // Message format (styled by caller via style()):
   // 🔎 𝐒𝐄𝐀𝐑𝐂𝐇 𝐁𝐄𝐆𝐔𝐍
   // ɴᴀʀᴜᴛᴏ ᴀɴᴅ ᴊɪʀᴀɪʏᴀ ʟᴇꜰᴛ konoha village to ꜱᴇᴀʀᴄʜ ꜰᴏʀ ʟᴀᴅʏ ᴛꜱᴜɴᴀᴅᴇ.
@@ -225,9 +238,18 @@ async function resolveSearch(id, row, user) {
     WHERE telegram_id = ${id} AND status = 'active' AND ends_at <= ${now()}
   `);
   if (won.rowsAffected === 0) {
+    const cur = await db.get(sql`SELECT status FROM tsunade_search WHERE telegram_id = ${id}`);
+    if (cur && cur.status === 'done') return `🔎 this search has already been reported.`;
     return `🔎 the search is still in progress.`;
   }
+  return resolveSearchWon(id, row, user);
+}
 
+/**
+ * Apply the outcome of a session that this caller has just won (status already
+ * flipped to 'done'). Shared by the on-demand path and the scheduled task.
+ */
+async function resolveSearchWon(id, row, user) {
   const attempts = row.totalSearches || 1;
   const found = tsunadeFound(attempts);
 
@@ -349,10 +371,49 @@ export async function sendTsunadeDiscovery(chatId, user) {
   return false;
 }
 
+/**
+ * Work for one `tsunade` job. Claims the completion (status flip), resolves the
+ * outcome once, stores the report in the job, then delivers it. A retry sends
+ * the stored report and never resolves the search a second time.
+ */
+export async function workTsunade(job) {
+  const p = job.payload;
+  const id = Number(p.telegramId);
+  if (Array.isArray(p.outbox)) {
+    await deliverOutbox(job, p.outbox, sendTsunadeReport);
+    return {};
+  }
+  const row = await db.get(sql`
+    SELECT status, started_at, ends_at, total_searches FROM tsunade_search WHERE telegram_id = ${id}
+  `);
+  if (!row || row.status !== 'active' || Number(row.started_at) !== Number(p.startedAt)) {
+    return { stale: true };
+  }
+  if (Number(row.ends_at) > unixNow()) return { reschedule: Number(row.ends_at) };
+  const won = await db.run(sql`
+    UPDATE tsunade_search SET status = 'done'
+    WHERE telegram_id = ${id} AND status = 'active' AND started_at = ${p.startedAt} AND ends_at <= ${unixNow()}
+  `);
+  if (won.rowsAffected === 0) return { stale: true };
+  const u = await db.get(sql`SELECT first_name, username FROM users WHERE telegram_id = ${id}`);
+  const user = { id, first_name: u?.first_name || 'Shinobi', username: u?.username };
+  const report = await resolveSearchWon(id, { totalSearches: row.total_searches || 1 }, user);
+  job.payload.outbox = [{ kind: 'dm', chatId: id, text: style(report) }];
+  job.payload.outboxIdx = 0;
+  await persistPayload(job);
+  await deliverOutbox(job, job.payload.outbox, sendTsunadeReport);
+  return {};
+}
+
+async function sendTsunadeReport(m) {
+  return send(m.chatId, { text: m.text, parse_mode: 'HTML' });
+}
+
+/** Back-compat name for on-demand resolution of every finished session. */
 export async function sweepTsunadeSearches() {
-  const t = now();
+  const t = unixNow();
   const due = await db.all(sql`
-    SELECT telegram_id, total_searches, status, ends_at FROM tsunade_search
+    SELECT telegram_id, total_searches FROM tsunade_search
     WHERE status = 'active' AND ends_at <= ${t} LIMIT 10
   `);
   for (const row of due || []) {
@@ -360,7 +421,7 @@ export async function sweepTsunadeSearches() {
       const u = await db.get(sql`SELECT first_name, username FROM users WHERE telegram_id = ${row.telegram_id}`);
       const user = { id: row.telegram_id, first_name: u?.first_name || 'Shinobi', username: u?.username };
       const report = await resolveSearch(row.telegram_id, { totalSearches: row.total_searches || 1 }, user);
-      if (report) {
+      if (report && !/still in progress|already been reported/.test(report)) {
         await send(row.telegram_id, { text: style(report), parse_mode: 'HTML' });
       }
     } catch (e) {

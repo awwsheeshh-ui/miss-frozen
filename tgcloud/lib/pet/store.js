@@ -1,3 +1,5 @@
+import { scheduleJob } from '../scheduling/jobs.js';
+import { petKey, petDueAt } from '../scheduling/sources.js';
 /**
  * Pet System V1 persistence + mechanics — source-faithful port of pet.py.
  *
@@ -748,6 +750,16 @@ export async function startPetActivity(userId, petId, type, options = {}) {
       WHERE telegram_id = ${userId} AND pet_id = ${pet.petId}
     `);
   }
+
+  // Native completion: a `pet` job due when the session ends (rest: 30 min).
+  await scheduleJob({
+    key: petKey(userId, pet.petId, t),
+    type: 'pet',
+    dueAt: petDueAt({ ends_at: endsAt, started_at: t }),
+    userId,
+    chatId,
+    payload: { telegramId: userId, petId: pet.petId, startedAt: t },
+  });
 
   return {
     code: 'ok',

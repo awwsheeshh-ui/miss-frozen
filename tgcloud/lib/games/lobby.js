@@ -18,6 +18,8 @@ import {
   matchWinner, leaders,
 } from './engine_rps.js';
 import { p, h } from './rich.js';
+import { scheduleJob } from '../scheduling/jobs.js';
+import { xoxoKey } from '../scheduling/sources.js';
 import { style, mention } from '../texts.js';
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -310,6 +312,15 @@ async function bumpStats(userId, gameType, { win = false, loss = false, draw = f
 }
 
 async function finishLobby(lobby, result, winnerId) {
+  // Claim the lobby before any payout, stats or match write. A concurrent or
+  // repeated caller (button, move, games task) loses the claim and stops here.
+  const claim = await db.run(sql`
+    UPDATE game_lobbies SET status = ${STATUS_FINISHED}, updated_at = ${now()}
+    WHERE id = ${lobby.lobby_id} AND status != ${STATUS_FINISHED}
+  `);
+  if (!claim || claim.rowsAffected === 0) {
+    return getLobby(lobby.lobby_id);
+  }
   const pot = Number(lobby.pot) || 0;
   if (result === RESULT_WIN && winnerId) {
     await payoutWinner(lobby, winnerId);
@@ -498,6 +509,7 @@ export async function startRpsMatch(lobbyId, userId, chatId) {
     turn_started_at: now(),
     game_state: gs,
   });
+  await armTurnTimer(updated.lobby_id, updated.chat_id, updated.turn_started_at);
   return { ok: true, lobby: updated };
 }
 
@@ -556,6 +568,36 @@ export async function abortXoxoMatch(lobbyId, userId) {
   return { ok: true, lobby: updated };
 }
 
+/** Arm the native turn-timeout backstop for the turn that just started. */
+export async function armTurnTimer(lobbyId, chatId, turnStartedAt) {
+  if (!turnStartedAt) return;
+  const dueAt = Number(turnStartedAt) + TURN_TIMEOUT_SEC;
+  await scheduleJob({
+    key: xoxoKey(lobbyId, turnStartedAt),
+    type: 'xoxo',
+    dueAt,
+    chatId,
+    payload: { lobbyId, turnStartedAt: Number(turnStartedAt) },
+  });
+}
+
+/**
+ * Work for one `games` job: time out an abandoned XOXO turn. Stale when the
+ * lobby has moved on (another turn, or already finished).
+ */
+export async function workGameTimeout(job) {
+  const lobbyId = Number(job.payload.lobbyId);
+  const turnStartedAt = Number(job.payload.turnStartedAt);
+  const lobby = await getLobby(lobbyId);
+  if (!lobby || lobby.status === STATUS_FINISHED || Number(lobby.turn_started_at) !== turnStartedAt) {
+    return { stale: true };
+  }
+  const left = Number(lobby.turn_started_at) + TURN_TIMEOUT_SEC - now();
+  if (left > 0) return { reschedule: Number(lobby.turn_started_at) + TURN_TIMEOUT_SEC };
+  const done = await settleExpiredXoxoTurn(lobby);
+  return done ? { rerender: { chatId: lobby.chat_id, messageId: lobby.message_id, lobbyId } } : { stale: true };
+}
+
 async function settleExpiredXoxoTurn(lobby) {
   if (!lobby.turn_started_at || now() - Number(lobby.turn_started_at) <= TURN_TIMEOUT_SEC) {
     return null;
@@ -597,6 +639,7 @@ export async function makeMove(lobbyId, userId, cell, chatId) {
       current_turn: turn === 'X' ? 'O' : 'X',
       turn_started_at: now(),
     });
+    await armTurnTimer(lobby.lobby_id, lobby.chat_id, lobby.turn_started_at);
   }
   return { ok: true, lobby };
 }

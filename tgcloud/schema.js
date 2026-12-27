@@ -88,6 +88,8 @@ export const cleanup = table('cleanup', {
   chatId: integer('chat_id').notNull(),
   messageId: integer('message_id').notNull(),
   deleteAt: integer('delete_at').notNull(),
+  // Temporary delete failures retried so far (bounded by the cleanup task).
+  attempts: integer('attempts').notNull().default(0),
 }, (t) => ({
   due: index('idx_cleanup_due').on(t.deleteAt),
 }));
@@ -658,3 +660,37 @@ export const stickerPackSets = table('sticker_pack_sets', {
   owner: uniqueIndex('uidx_sticker_pack_owner').on(t.telegramId, t.stickerFormat),
   nameUnique: uniqueIndex('uidx_sticker_pack_name').on(t.setName),
 }));
+
+/**
+ * Native-scheduling job ledger. One row per scheduled duty (activity return,
+ * clone timeout, reminder, search completion, pet session, XOXO turn). The
+ * domain row stays the source of truth; a job is only the wake-up, its
+ * claim/lease, its retry state and its outbox of pending Telegram messages.
+ */
+export const scheduledJobs = table('scheduled_jobs', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  jobKey: text('job_key').notNull(),
+  jobType: text('job_type').notNull(),
+  userId: integer('user_id'),
+  chatId: integer('chat_id'),
+  dueAt: integer('due_at').notNull(),
+  // pending | queued | processing | completed | cancelled | failed
+  status: text('status').notNull().default('pending'),
+  payload: text('payload').notNull().default('{}'),
+  attempts: integer('attempts').notNull().default(0),
+  nextAttemptAt: integer('next_attempt_at').notNull().default(0),
+  leaseUntil: integer('lease_until').notNull().default(0),
+  lastError: text('last_error'),
+  createdAt: integer('created_at').notNull().default(0),
+  updatedAt: integer('updated_at').notNull().default(0),
+  completedAt: integer('completed_at').notNull().default(0),
+}, (t) => ({
+  keyUnique: uniqueIndex('uidx_scheduled_jobs_key').on(t.jobKey),
+  dueIdx: index('idx_scheduled_jobs_due').on(t.status, t.dueAt),
+}));
+
+/** Named leases so overlapping recovery runs cannot both work the ledger. */
+export const schedulerLocks = table('scheduler_locks', {
+  name: text('name').primaryKey(),
+  leaseUntil: integer('lease_until').notNull().default(0),
+});
