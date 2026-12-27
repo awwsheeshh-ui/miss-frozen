@@ -20,11 +20,11 @@ const runtime = [...walk('tgcloud'), ...walk('web')].filter((f) => f.endsWith('.
 
 test('MissFrozen identity: app id, username, Mini App URL', () => {
   const cfg = read('tgcloud/lib/config.js');
-  assert.match(cfg, /app8888370613/);
-  assert.match(cfg, /missfrozen_bot/);
-  assert.match(cfg, /https:\/\/app8888370613\.tgcloud\.ai\//);
+  assert.match(cfg, /app9091472088/);
+  assert.match(cfg, /Konohalife_bot/);
+  assert.match(cfg, /https:\/\/app9091472088\.tgcloud\.ai\//);
   assert.doesNotMatch(cfg, /app8868570312|exfrozen_bot/);
-  assert.match(read('web/js/contract.js'), /missfrozen_bot/);
+  assert.match(read('web/js/contract.js'), /Konohalife_bot/);
 });
 
 test('gaming commands registered; study commands absent', () => {
@@ -99,9 +99,9 @@ test('no study callbacks/modules in runtime tree; no secrets', () => {
   assert.ok(!exists('.env'));
 });
 
-test('deployment targets only app8888370613 with its own secret', () => {
+test('deployment targets only app9091472088 with its own secret', () => {
   const wf = read('.github/workflows/deploy.yml');
   assert.match(wf, /TGCLOUD_TOKEN_MISSFROZEN/);
-  assert.match(wf, /app8888370613/);
+  assert.match(wf, /app9091472088/);
   assert.doesNotMatch(wf, /app8868570312|TGCLOUD_TOKEN_EXFROZEN/);
 });
