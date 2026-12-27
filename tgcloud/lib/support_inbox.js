@@ -454,7 +454,16 @@ async function refreshConversationProfile(user) {
   return refreshed;
 }
 
+/**
+ * Support inbox switch. OFF: group @mentions and replies to the bot are not
+ * forwarded to support, and /owner, /awwsheesh and support callbacks are not
+ * intercepted, so every message reaches the normal command handlers.
+ * Set to true to bring the support inbox back.
+ */
+export const SUPPORT_INBOX_ENABLED = false;
+
 export async function handleSupportCommand(message) {
+  if (!SUPPORT_INBOX_ENABLED) return false;
   const text = String(message.text || '').trim();
   const command = text.split(/[\s@]/)[0].toLowerCase();
   if (command !== '/owner' && command !== '/awwsheesh') return false;
@@ -651,6 +660,7 @@ async function submitUnbanRequest(message, convo) {
 }
 
 export async function handleSupportCallback(cq) {
+  if (!SUPPORT_INBOX_ENABLED) return false;
   const data = String(cq.data || '');
   if (!data.startsWith('si:')) return false;
   const parts = data.split(':');
@@ -785,6 +795,7 @@ async function handleGroupSupportMessage(message) {
 }
 
 export async function handleSupportMessage(message) {
+  if (!SUPPORT_INBOX_ENABLED) return false;
   if (!message.from || message.from.is_bot) return false;
   if (isGroupMessage(message)) return handleGroupSupportMessage(message);
   if (message.chat?.type !== 'private') return false;
@@ -928,6 +939,7 @@ async function handleLinkDirectedReply(message, context, rawUrl) {
 }
 
 export async function handleSupportAdminReply(message) {
+  if (!SUPPORT_INBOX_ENABLED) return false;
   if (!supportReady() || message.chat?.id !== SUPPORT_GROUP_ID || message.chat?.type !== 'supergroup') return false;
   if (!message.message_thread_id) return false;
 
