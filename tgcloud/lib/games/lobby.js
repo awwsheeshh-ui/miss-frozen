@@ -17,9 +17,10 @@ import {
   initRpsState, normalizeMove, resolveRound, applyScores,
   matchWinner, leaders,
 } from './engine_rps.js';
-import { p, h } from './rich.js';
+import { p, h, editGameRich, gameBody } from './rich.js';
 import { scheduleJob } from '../scheduling/jobs.js';
-import { xoxoKey } from '../scheduling/sources.js';
+import { xoxoKey, rpsKey, lobbyIdleKey } from '../scheduling/sources.js';
+import { LOBBY_IDLE_SEC } from './constants.js';
 import { style, mention } from '../texts.js';
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -204,6 +205,7 @@ export async function createLobby(chatId, creatorId, username, firstName, { kind
   const lobby = rowToLobby(row);
   await bindPlayer(creatorId, lobby.lobby_id);
   if (opponent?.id) await bindPlayer(opponent.id, lobby.lobby_id);
+  await armLobbyIdle(lobby.lobby_id, chatId, lobby.updated_at || now());
   return { ok: true, lobby };
 }
 
@@ -509,7 +511,7 @@ export async function startRpsMatch(lobbyId, userId, chatId) {
     turn_started_at: now(),
     game_state: gs,
   });
-  await armTurnTimer(updated.lobby_id, updated.chat_id, updated.turn_started_at);
+  await armRpsTimer(updated.lobby_id, updated.chat_id, 'choosing', updated.turn_started_at);
   return { ok: true, lobby: updated };
 }
 
@@ -582,20 +584,110 @@ export async function armTurnTimer(lobbyId, chatId, turnStartedAt) {
 }
 
 /**
- * Work for one `games` job: time out an abandoned XOXO turn. Stale when the
- * lobby has moved on (another turn, or already finished).
+ * Work for one XOXO turn job. Stale when the lobby has moved on (another turn,
+ * or already finished). Settles an expired turn and redraws the board.
  */
 export async function workGameTimeout(job) {
   const lobbyId = Number(job.payload.lobbyId);
   const turnStartedAt = Number(job.payload.turnStartedAt);
   const lobby = await getLobby(lobbyId);
-  if (!lobby || lobby.status === STATUS_FINISHED || Number(lobby.turn_started_at) !== turnStartedAt) {
+  if (!lobby || lobby.status !== STATUS_PLAYING || Number(lobby.turn_started_at) !== turnStartedAt) {
     return { stale: true };
   }
-  const left = Number(lobby.turn_started_at) + TURN_TIMEOUT_SEC - now();
-  if (left > 0) return { reschedule: Number(lobby.turn_started_at) + TURN_TIMEOUT_SEC };
+  const due = turnStartedAt + TURN_TIMEOUT_SEC;
+  if (now() < due) return { reschedule: due };
   const done = await settleExpiredXoxoTurn(lobby);
-  return done ? { rerender: { chatId: lobby.chat_id, messageId: lobby.message_id, lobbyId } } : { stale: true };
+  if (!done) return { stale: true };
+  await redrawLobby(lobbyId);
+  return {};
+}
+
+/** Edit the lobby's group message to match its current state. */
+export async function redrawLobby(lobbyId) {
+  const lobby = await getLobby(lobbyId);
+  if (!lobby || !lobby.message_id) return;
+  const { body, keyboard } = renderLobby(lobby, null);
+  const align = lobby.status === STATUS_PLAYING ? 'left' : 'center';
+  await editGameRich(lobby.chat_id, lobby.message_id, gameBody(null, body), keyboard, align);
+}
+
+/** Arm the RPS round timer for the current phase ('choosing' or 'revealed'). */
+export async function armRpsTimer(lobbyId, chatId, phase, turnStartedAt) {
+  if (!turnStartedAt) return;
+  await scheduleJob({
+    key: rpsKey(lobbyId, phase, turnStartedAt),
+    type: 'rps',
+    dueAt: Number(turnStartedAt) + TURN_TIMEOUT_SEC,
+    chatId,
+    payload: { lobbyId, phase, turnStartedAt: Number(turnStartedAt) },
+  });
+}
+
+/**
+ * Work for one RPS round timer.
+ *  - revealed: nobody pressed "next", so the round advances automatically.
+ *  - choosing: an unfinished round ends. In a 2-player match where exactly one
+ *    player moved, that player wins (timeout); otherwise the match is cancelled
+ *    and stakes are refunded (no winner is invented).
+ */
+export async function workRpsTimeout(job) {
+  const { lobbyId, phase, turnStartedAt } = job.payload;
+  const lobby = await getLobby(Number(lobbyId));
+  if (!lobby || lobby.status !== STATUS_PLAYING || lobby.game_type !== GAME_RPS) return { stale: true };
+  const gs = lobby.game_state || {};
+  if (Number(lobby.turn_started_at) !== Number(turnStartedAt) || gs.phase !== phase) return { stale: true };
+  const due = Number(turnStartedAt) + TURN_TIMEOUT_SEC;
+  if (now() < due) return { reschedule: due };
+
+  if (phase === 'revealed') {
+    await rpsAdvanceReveal(lobby.lobby_id, null);
+  } else {
+    const active = (gs.active_ids || []).map(Number);
+    const moved = active.filter((id) => gs.choices?.[String(id)]);
+    if (active.length === 2 && moved.length === 1) {
+      await finishLobby(lobby, RESULT_TIMEOUT, moved[0]);
+    } else {
+      await finishLobby(lobby, RESULT_CANCEL, null);
+    }
+  }
+  await redrawLobby(lobby.lobby_id);
+  return {};
+}
+
+/** Arm the idle expiry for an unstarted lobby (one job per lobby; it reschedules itself). */
+export async function armLobbyIdle(lobbyId, chatId, lastActivityAt) {
+  await scheduleJob({
+    key: lobbyIdleKey(lobbyId),
+    type: 'lobbyidle',
+    dueAt: Number(lastActivityAt) + LOBBY_IDLE_SEC,
+    chatId,
+    payload: { lobbyId: Number(lobbyId) },
+  });
+}
+
+const IDLE_STATUSES = [STATUS_STAKE, STATUS_CUSTOM, STATUS_CHALLENGE, STATUS_WAITING];
+
+/**
+ * Work for one idle-lobby job. An unstarted lobby with no activity for
+ * LOBBY_IDLE_SEC is cancelled (players unbound, any reserved stake refunded).
+ * Any save moves updated_at, so the job reschedules to the new deadline.
+ */
+export async function workLobbyIdle(job) {
+  const lobbyId = Number(job.payload.lobbyId);
+  const lobby = await getLobby(lobbyId);
+  if (!lobby || !IDLE_STATUSES.includes(lobby.status)) return { stale: true };
+  const due = Number(lobby.updated_at) + LOBBY_IDLE_SEC;
+  if (now() < due) return { reschedule: due };
+
+  const claim = await db.run(sql`
+    UPDATE game_lobbies SET status = ${STATUS_CANCELLED}, result = ${RESULT_CANCEL}, updated_at = ${now()}
+    WHERE id = ${lobbyId} AND updated_at = ${lobby.updated_at} AND status IN ('stake_select', 'custom_stake', 'challenge_pending', 'waiting')
+  `);
+  if (!claim || claim.rowsAffected === 0) return { reschedule: now() + 1 };
+  if (Number(lobby.stakes_reserved) === 1) await refundStakes(lobby);
+  await unbindLobby(lobby);
+  await redrawLobby(lobbyId);
+  return {};
 }
 
 async function settleExpiredXoxoTurn(lobby) {
@@ -671,6 +763,7 @@ export async function rpsSubmitMove(lobbyId, userId, move, chatId) {
   gs.phase = 'revealed';
   gs.choices = {};
   lobby = await saveLobby(lobby, { game_state: gs, turn_started_at: now() });
+  await armRpsTimer(lobby.lobby_id, lobby.chat_id, 'revealed', lobby.turn_started_at);
   return { ok: true, lobby, revealed: true };
 }
 
@@ -702,6 +795,7 @@ export async function rpsAdvanceReveal(lobbyId, userId) {
   gs.phase = 'choosing';
   gs.choices = {};
   lobby = await saveLobby(lobby, { game_state: gs, turn_started_at: now() });
+  await armRpsTimer(lobby.lobby_id, lobby.chat_id, 'choosing', lobby.turn_started_at);
   return { ok: true, lobby };
 }
 

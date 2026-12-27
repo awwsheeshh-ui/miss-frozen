@@ -296,3 +296,136 @@ test('daily cycle: IST-day rollover expires earlier cycles once and is idempoten
   assert.equal(typeof first, 'number');
   assert.equal(second, 0, 'a second run finds nothing left to expire');
 });
+
+// ---- game lobby timers ----------------------------------------------
+
+import { workRpsTimeout, workLobbyIdle, workGameTimeout, armLobbyIdle, armRpsTimer, armTurnTimer } from '../../tgcloud/lib/games/lobby.js';
+import { LOBBY_IDLE_SEC, TURN_TIMEOUT_SEC } from '../../tgcloud/lib/games/constants.js';
+
+async function seedUser(id, balance) {
+  await db.run(sql`INSERT OR IGNORE INTO users (telegram_id, balance, first_name) VALUES (${id}, ${balance}, ${'P' + id})`);
+  await db.run(sql`UPDATE users SET balance = ${balance} WHERE telegram_id = ${id}`);
+}
+
+async function seedLobby({ id, status, gameType = 'rps', gameState = {}, turnStartedAt = null, updatedAt = T0, stakesReserved = 0, players = [1, 2], stake = 500 }) {
+  await db.run(sql`DELETE FROM game_lobbies WHERE id = ${id}`);
+  await db.run(sql`DELETE FROM game_active_players WHERE lobby_id = ${id}`);
+  await db.run(sql`
+    INSERT INTO game_lobbies (id, chat_id, creator_id, player_x_id, player_o_id, status, stake, pot, board,
+      stakes_reserved, turn_started_at, created_at, updated_at, kind, game_type, game_state)
+    VALUES (${id}, -100, ${players[0]}, ${players[0]}, ${players[1]}, ${status}, ${stake}, ${stake * 2}, '[]',
+      ${stakesReserved}, ${turnStartedAt}, ${T0}, ${updatedAt}, 'open', ${gameType}, ${JSON.stringify({ players: players.map((i) => ({ id: i, first_name: 'P' + i })), ...gameState })})
+  `);
+  for (const uid of players) {
+    await db.run(sql`INSERT OR IGNORE INTO game_active_players (user_id, lobby_id) VALUES (${uid}, ${id})`);
+  }
+}
+
+test('RPS round timeout: one of two players moved, so that player wins and stakes pay out', async () => {
+  await seedUser(101, 4000); await seedUser(102, 4000);
+  await seedLobby({
+    id: 9001, status: 'playing', turnStartedAt: T0,
+    gameState: { phase: 'choosing', round: 1, scores: {}, active_ids: [101, 102], choices: { '101': 'rock' }, round_history: [] },
+    stakesReserved: 1,
+  });
+  await armRpsTimer(9001, -100, 'choosing', T0);
+  clock.now = (T0 + TURN_TIMEOUT_SEC + 1) * 1000;
+  const out = await runLedger(`rps:9001:choosing:${T0}`, workRpsTimeout);
+  assert.equal(out.status, 'done');
+  const lobby = await db.get(sql`SELECT status, result, winner_id FROM game_lobbies WHERE id = 9001`);
+  assert.equal(lobby.status, 'finished');
+  assert.equal(lobby.result, 'timeout');
+  assert.equal(Number(lobby.winner_id), 101);
+  // Stakes are debited at reserve time; a win credits the full pot (2 x 500).
+  assert.equal(Number((await db.get(sql`SELECT balance FROM users WHERE telegram_id = 101`)).balance), 4000 + 1000);
+  assert.equal(Number((await db.get(sql`SELECT balance FROM users WHERE telegram_id = 102`)).balance), 4000);
+  const left = await db.all(sql`SELECT user_id FROM game_active_players WHERE lobby_id = 9001`);
+  assert.equal(left.length, 0, 'players are unbound');
+});
+
+test('RPS round timeout with nobody moving cancels and refunds both stakes', async () => {
+  await seedUser(111, 4000); await seedUser(112, 3500);
+  await seedLobby({
+    id: 9002, status: 'playing', turnStartedAt: T0,
+    gameState: { phase: 'choosing', round: 1, scores: {}, active_ids: [111, 112], choices: {}, round_history: [] },
+    stakesReserved: 1, players: [111, 112],
+  });
+  await armRpsTimer(9002, -100, 'choosing', T0);
+  clock.now = (T0 + TURN_TIMEOUT_SEC + 1) * 1000;
+  assert.equal((await runLedger(`rps:9002:choosing:${T0}`, workRpsTimeout)).status, 'done');
+  const lobby = await db.get(sql`SELECT status, result FROM game_lobbies WHERE id = 9002`);
+  assert.equal(lobby.status, 'finished');
+  assert.equal(lobby.result, 'cancel');
+  assert.equal(Number((await db.get(sql`SELECT balance FROM users WHERE telegram_id = 111`)).balance), 4000 + 500, 'refund');
+  assert.equal(Number((await db.get(sql`SELECT balance FROM users WHERE telegram_id = 112`)).balance), 3500 + 500, 'refund');
+});
+
+test('RPS: an unacknowledged reveal advances to the next round by itself', async () => {
+  await seedUser(121, 2000); await seedUser(122, 2000);
+  await seedLobby({
+    id: 9003, status: 'playing', turnStartedAt: T0,
+    gameState: { phase: 'revealed', round: 1, scores: { '121': 1 }, active_ids: [121, 122], choices: {}, round_history: [] },
+    stakesReserved: 1,
+  });
+  await armRpsTimer(9003, -100, 'revealed', T0);
+  clock.now = (T0 + TURN_TIMEOUT_SEC + 1) * 1000;
+  assert.equal((await runLedger(`rps:9003:revealed:${T0}`, workRpsTimeout)).status, 'done');
+  const lobby = await db.get(sql`SELECT status, game_state FROM game_lobbies WHERE id = 9003`);
+  assert.equal(lobby.status, 'playing');
+  assert.equal(JSON.parse(lobby.game_state).phase, 'choosing');
+  assert.equal(JSON.parse(lobby.game_state).round, 2);
+});
+
+test('RPS timer is stale once the round has moved on (no double action)', async () => {
+  await seedUser(131, 2000); await seedUser(132, 2000);
+  await seedLobby({
+    id: 9004, status: 'playing', turnStartedAt: T0 + 5,
+    gameState: { phase: 'choosing', round: 2, scores: {}, active_ids: [131, 132], choices: {}, round_history: [] },
+    stakesReserved: 1,
+  });
+  await scheduleJob({ key: `rps:9004:choosing:${T0}`, type: 'rps', dueAt: T0, payload: { lobbyId: 9004, phase: 'choosing', turnStartedAt: T0 } });
+  clock.now = (T0 + TURN_TIMEOUT_SEC + 1) * 1000;
+  assert.equal((await runLedger(`rps:9004:choosing:${T0}`, workRpsTimeout)).status, 'stale');
+  const lobby = await db.get(sql`SELECT status FROM game_lobbies WHERE id = 9004`);
+  assert.equal(lobby.status, 'playing');
+});
+
+test('idle lobby with no activity for LOBBY_IDLE_SEC is cancelled and players are unbound', async () => {
+  await seedLobby({ id: 9010, status: 'waiting', gameType: 'xoxo', players: [141, 142], updatedAt: T0, stakesReserved: 0 });
+  await armLobbyIdle(9010, -100, T0);
+  clock.now = (T0 + LOBBY_IDLE_SEC + 1) * 1000;
+  assert.equal((await runLedger('lobbyidle:9010', workLobbyIdle)).status, 'done');
+  const lobby = await db.get(sql`SELECT status, result FROM game_lobbies WHERE id = 9010`);
+  assert.equal(lobby.status, 'cancelled');
+  assert.equal(lobby.result, 'cancel');
+  assert.equal((await db.all(sql`SELECT user_id FROM game_active_players WHERE lobby_id = 9010`)).length, 0);
+});
+
+test('idle timer is reset by activity: a recent save pushes the expiry back', async () => {
+  await seedLobby({ id: 9011, status: 'challenge_pending', gameType: 'xoxo', players: [151, 152], updatedAt: T0 + 300 });
+  await scheduleJob({ key: 'lobbyidle:9011', type: 'lobbyidle', dueAt: T0 + LOBBY_IDLE_SEC, payload: { lobbyId: 9011 } });
+  clock.now = (T0 + LOBBY_IDLE_SEC + 1) * 1000;
+  const first = await runLedger('lobbyidle:9011', workLobbyIdle);
+  assert.equal(first.status, 'rescheduled', 'not idle yet: updated_at moved it forward');
+  assert.equal((await db.get(sql`SELECT status FROM game_lobbies WHERE id = 9011`)).status, 'challenge_pending');
+  clock.now = (T0 + 300 + LOBBY_IDLE_SEC + 1) * 1000;
+  assert.equal((await runLedger('lobbyidle:9011', workLobbyIdle)).status, 'done');
+  assert.equal((await db.get(sql`SELECT status FROM game_lobbies WHERE id = 9011`)).status, 'cancelled');
+});
+
+test('XOXO timeout settles the match and redraws the board (the old path dropped the redraw)', async () => {
+  await seedUser(161, 1000); await seedUser(162, 1000);
+  await seedLobby({
+    id: 9020, status: 'playing', gameType: 'xoxo', turnStartedAt: T0, players: [161, 162], stakesReserved: 1,
+  });
+  await db.run(sql`UPDATE game_lobbies SET current_turn = 'X', message_id = 77 WHERE id = 9020`);
+  await armTurnTimer(9020, -100, T0);
+  const edits = [];
+  tgApi.editMessageText = async (params) => { edits.push(params); return {}; };
+  clock.now = (T0 + TURN_TIMEOUT_SEC + 1) * 1000;
+  const out = await runLedger(`xoxo:9020:${T0}`, workGameTimeout);
+  assert.equal(out.status, 'done');
+  assert.equal((await db.get(sql`SELECT status, result FROM game_lobbies WHERE id = 9020`)).result, 'timeout');
+  assert.equal(edits.length, 1, 'the board message is edited after the timeout');
+  assert.equal(edits[0].message_id, 77);
+});
