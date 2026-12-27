@@ -3,7 +3,7 @@
  *
  * Naruto's patrols can turn up Master Jiraiya. The reward card already says he
  * joined the roster; this is the same style of moment as finding Tsunade — a
- * photo from the private storage channel (t.me/c/3889508991/581, message 581)
+ * photo from the private storage channel (t.me/c/5671043431/4, message 4)
  * with the discovery caption and the `Check ❄️ ability` button that opens his
  * guide post (https://t.me/frozenblooded/14).
  *
@@ -23,7 +23,7 @@ import { abilityCheckKeyboard } from '../ability.js';
 import { richHtml } from '../map/rich.js';
 
 /** Storage-channel message holding the Jiraiya hot-springs photo. */
-export const JIRAIYA_MEDIA_MESSAGE_ID = 581;
+export const JIRAIYA_MEDIA_MESSAGE_ID = 4;
 
 /** Rich-message media id used for the embedded figure. */
 const PHOTO_ID = 'jiraiya_photo';

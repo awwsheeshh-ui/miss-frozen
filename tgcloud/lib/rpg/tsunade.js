@@ -33,8 +33,8 @@ import {
 } from './levels.js';
 
 /** Storage-channel media supplied for the discovery message. */
-const TSUNADE_MEDIA_CHAT_ID = -1003889508991;
-const TSUNADE_MEDIA_MESSAGE_ID = 31;
+const TSUNADE_MEDIA_CHAT_ID = -1005671043431;
+const TSUNADE_MEDIA_MESSAGE_ID = 3;
 
 /** The discovery line exactly as it is sent (styled on the way out). */
 export const TSUNADE_DISCOVERY_TEXT = '🐌 Lady Tsunade was found drinking sake and gambling 🤣';

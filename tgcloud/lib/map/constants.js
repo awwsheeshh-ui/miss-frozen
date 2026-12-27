@@ -1,41 +1,41 @@
 /**
- * Map constants — storage channel t.me/c/3889508991/<msg>
+ * Map constants — storage channel t.me/c/5671043431/<msg>
  * copyMessage uses from_chat_id + message_id (Bot API cannot fetch private t.me/c links as HTTP URLs).
  */
 
 export const MAP_ENABLED = true;
 
-export const MAP_IMAGE_CHAT_ID = -1003889508991;
-/** Hidden Leaf Village map (main map). 38 is kept only as a fallback image. */
-export const MAP_IMAGE_MESSAGE_ID = 465;
-export const MAP_IMAGE_FALLBACK_MESSAGE_ID = 38;
+export const MAP_IMAGE_CHAT_ID = -1005671043431;
+/** Hidden Leaf Village map (main map). 2 is kept only as a fallback image. */
+export const MAP_IMAGE_MESSAGE_ID = 2;
+export const MAP_IMAGE_FALLBACK_MESSAGE_ID = 2;
 
 /** Villages shown by /map. Only the Leaf village is playable for now. */
 export const VILLAGES = {
-  leaf: { key: 'leaf', name: 'Hidden Leaf Village', storageMessageId: 465, link: 'https://t.me/c/3889508991/465', available: true },
-  sand: { key: 'sand', name: 'Hidden Sand Village', storageMessageId: 483, link: 'https://t.me/c/3889508991/483', available: false },
+  leaf: { key: 'leaf', name: 'Hidden Leaf Village', storageMessageId: 2, link: 'https://t.me/c/5671043431/2', available: true },
+  sand: { key: 'sand', name: 'Hidden Sand Village', storageMessageId: 14, link: 'https://t.me/c/5671043431/14', available: false },
 };
 
-/** Storage message ids. null → reuse main map image (38). */
+/** Storage message ids. null → reuse main map image (2). */
 export const LOCATION_IMAGES = {
-  home: 465,
-  hokage: 42,
-  ichiraku: 49,
-  training: 45,
-  gate: 46,
-  store: 43,
+  home: 2,
+  hokage: 15,
+  ichiraku: 12,
+  training: 8,
+  gate: 16,
+  store: 10,
   bbq: null,
   hotsprings: null,
 };
 
 /** Human-readable links (docs / logs only — not HTTP image URLs). */
 export const LOCATION_LINKS = {
-  home: 'https://t.me/c/3889508991/465',
-  hokage: 'https://t.me/c/3889508991/42',
-  ichiraku: 'https://t.me/c/3889508991/49',
-  gate: 'https://t.me/c/3889508991/46',
-  training: 'https://t.me/c/3889508991/45',
-  store: 'https://t.me/c/3889508991/43',
+  home: 'https://t.me/c/5671043431/2',
+  hokage: 'https://t.me/c/5671043431/15',
+  ichiraku: 'https://t.me/c/5671043431/12',
+  gate: 'https://t.me/c/5671043431/16',
+  training: 'https://t.me/c/5671043431/8',
+  store: 'https://t.me/c/5671043431/10',
 };
 
 export const LOCATIONS = {

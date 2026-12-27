@@ -3,7 +3,7 @@
  * Pure constants and deterministic helpers only; no SDK imports.
  */
 
-export const PET_IMAGE_CHAT_ID = -1003889508991;
+export const PET_IMAGE_CHAT_ID = -1005671043431;
 
 export const PETS = {
   axofly: {
@@ -16,8 +16,8 @@ export const PETS = {
     abilityDesc: 'Chance to boost /kill /rob /claim /patrol /mission rewards + mild Shinobi XP.',
     // Per-pet ability guide (the /pet "Pet abilities" button opens this one).
     abilityUrl: 'https://t.me/frozenblooded/26',
-    // t.me/c/3889508991/540 — resolved through the storage-channel file_id cache.
-    imageMessageId: 540,
+    // t.me/c/5671043431/5 — resolved through the storage-channel file_id cache.
+    imageMessageId: 5,
     // level -> [trigger chance, base-reward bonus fraction]
     rewardBoost: {
       1: [0.08, 0.10],
@@ -38,8 +38,8 @@ export const PETS = {
     abilityName: 'Royal Pace',
     abilityDesc: 'Reduces Mission & Patrol duration and cooldown.',
     abilityUrl: 'https://t.me/frozenblooded/27',
-    // t.me/c/3889508991/541 — resolved through the storage-channel file_id cache.
-    imageMessageId: 541,
+    // t.me/c/5671043431/6 — resolved through the storage-channel file_id cache.
+    imageMessageId: 6,
     // level -> [duration reduction, cooldown reduction]
     timeReduction: {
       1: [0.03, 0.02],
