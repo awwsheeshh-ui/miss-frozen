@@ -23,7 +23,6 @@
   };
   const S = window.FBStreak || null;
 
-  const VERSION = '2.0';
 
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) {
@@ -235,9 +234,8 @@
 
   function footerHtml() {
     return '<footer class="app-footer">'
-      + '<p class="credit">created by <a href="https://t.me/frozenblooded" data-url="https://t.me/frozenblooded">'
+      + '<p class="credit"><span class="credit-by">created by</span> <a href="https://t.me/frozenblooded" data-url="https://t.me/frozenblooded">'
       + '𝑭𝒓<span class="credit-snowflake" aria-hidden="true">❄️</span>𝒛𝒆𝒏 𝑩𝒍𝒐𝒐𝒅𝒆𝒅</a></p>'
-      + '<p class="version-line">MINI APP V' + VERSION + ' · SYNCED WITH @' + esc(C.BOT_USERNAME).toUpperCase() + '</p>'
       + '</footer>';
   }
 

@@ -1247,3 +1247,17 @@ h1, .page-title {
   .winter-scenery .scene-emoji { animation: none; }
   .scrim, .sheet { animation: none; }
 }
+
+/* Footer: small "created by", large creator name. */
+.credit-by { font-size: 12px; }
+.credit a { display: inline-block; font-size: 24px; white-space: nowrap; }
+
+/* Home polish. */
+.stat-card { border-radius: 20px; }
+.stat-card strong { font-size: 22px; }
+.streak-days .day { min-height: 54px; border-radius: 14px; }
+.tile { border-radius: 18px; box-shadow: 0 6px 16px rgba(60, 130, 180, 0.11); }
+.tile-icon { width: 44px; height: 44px; border-radius: 14px; }
+.tile-icon .emoji-icon { font-size: 24px; }
+.tile strong { font-size: 11.5px; }
+.credit-snowflake { animation-duration: 5s; }
