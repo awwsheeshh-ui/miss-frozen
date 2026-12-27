@@ -1,0 +1,127 @@
+diff --git a/redesign/index.html b/redesign/index.html
+new file mode 100644
+index 0000000..6d7db71
+--- /dev/null
++++ b/redesign/index.html
+@@ -0,0 +1,121 @@
++<!doctype html>
++<html lang="en">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
++<title>Shinobi Life</title>
++<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Playfair+Display:ital,wght@1,800&display=swap" rel="stylesheet">
++<style>
++:root{--ink:#1d3048;--mute:#64788f;--blue:#1878b8;--ice:#d6efff;--line:#dcebf6}
++*{box-sizing:border-box;margin:0;padding:0}
++body{background:linear-gradient(#f7fbff,#e3f1fc) fixed;color:var(--ink);font:500 14px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;min-height:100vh}
++body::before{content:"";position:fixed;left:0;right:0;bottom:0;height:200px;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'%3E%3Cpath fill='%23cbe2f5' d='M0 200V110L70 40l60 70 60-90 80 100 60-60 70 80v60z'/%3E%3Cpath fill='%23b8d6ee' d='M0 200v-50l90-60 80 80 90-70 140 80v20z'/%3E%3C/svg%3E") 0 0/100% 100%}
++.snow{position:fixed;top:-20px;color:#a9d3f0;pointer-events:none;animation:fall linear infinite}
++@keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}
++main{max-width:460px;margin:auto;padding:14px 14px 0}
++h1{font-size:27px;font-weight:800;margin:14px 0 4px}
++h2{font-size:15px;font-weight:800;margin:24px 0 10px}
++p,small{color:var(--mute)}small{display:block;font-size:12px;font-weight:500}
++button{font:700 14px "Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);background:#fffffff0;border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 16px #3c82b41c;cursor:pointer;text-align:left}
++button:active{transform:scale(.97)}button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
++header{display:flex;align-items:center;gap:12px}header div{flex:1}header b{font-size:17px}
++.icon{width:48px;height:48px;font-size:24px;text-align:center}
++.sync{padding:7px 12px;border-radius:30px;font-size:12px;color:var(--blue)}
++.back{padding:6px 14px;margin-top:14px;border-radius:30px;color:var(--blue)}
++.stats{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px;margin-top:16px}
++.box{background:#fffffff0;border:1px solid var(--line);border-radius:20px;padding:13px;box-shadow:0 6px 16px #3c82b41c}
++.stats b{display:block;font-size:22px;font-weight:800}
++.streak{margin-top:12px}.streak header b{flex:1;font-size:15px}
++.seals{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0 8px}
++.seals i{height:52px;border-radius:14px;background:#eef6fd;display:flex;flex-direction:column;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:12px}
++.seals .on{background:var(--ice);box-shadow:inset 0 0 0 2px var(--blue)}
++.cta{width:100%;text-align:center;padding:14px;margin-top:12px;background:linear-gradient(#e4f5ff,#bfe4fb);color:#0f5d91}
++.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
++.grid button{text-align:center;padding:12px 2px;font-size:11.5px}
++.grid span{display:block;font-size:24px;width:42px;height:42px;line-height:42px;margin:0 auto 6px;background:#eef7ff;border-radius:14px}
++.row{width:100%;display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:9px}
++.row>span:first-child{font-size:22px;width:44px;height:44px;line-height:44px;text-align:center;background:#eef7ff;border-radius:14px}
++.row>div{flex:1;min-width:0}
++.tag{font-size:12px;color:var(--blue);background:var(--ice);padding:3px 9px;border-radius:9px;white-space:nowrap}.tag:empty{display:none}
++.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
++.cards button{padding:12px}.cards span{display:block;font-size:34px;text-align:center;padding:12px;margin-bottom:8px;background:#eef7ff;border-radius:14px}
++.cards em{display:block;font-style:normal;margin:3px 0;color:#9a6a00}
++.chips{display:flex;gap:8px;margin:14px 0}.chips button{padding:8px 16px;border-radius:30px}
++.chips [aria-pressed=true]{background:var(--blue);color:#fff}
++footer{text-align:center;padding:32px 14px calc(105px + env(safe-area-inset-bottom));font-size:11px;color:var(--mute)}
++footer div{font:italic 800 18px "Playfair Display",serif;color:var(--ink)}
++.flake{display:inline-block;font-style:normal;font-size:.85em;animation:spin 4s linear infinite}
++@keyframes spin{to{transform:rotate(360deg)}}
++nav{position:fixed;left:0;right:0;bottom:0;max-width:460px;margin:auto;display:grid;grid-template-columns:repeat(2,1fr);background:#fffffff5;border-radius:24px 24px 0 0;box-shadow:0 -6px 20px #3c82b426;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
++nav button{border:0;box-shadow:none;background:none;text-align:center;font-size:10.5px;color:var(--mute);padding:5px 0}
++nav span{display:block;font-size:21px}
++nav [aria-current]{background:var(--ice);color:var(--blue)}
++#toast{position:fixed;left:16px;right:16px;bottom:96px;max-width:428px;margin:auto;background:var(--ink);color:#fff;padding:12px;border-radius:14px;text-align:center}
++#toast:empty{display:none}
++footer .by{display:inline;font-size:13px}footer .name{font-size:25px;white-space:nowrap}
++.profile{margin-top:16px;padding:16px}.who{display:flex;gap:14px;align-items:center}.who img{width:72px;height:72px;border-radius:50%}.who b{font-size:18px}
++.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pills span{font-size:12px;font-weight:700;padding:3px 10px;border-radius:30px;background:#eef7ff}.pills .ok{background:#e1f6ea;color:#1f7a4d}
++.xp{display:flex;justify-content:space-between;align-items:center;margin:14px 0 7px}.bar{height:8px;border-radius:8px;background:#e4eef7}.bar i{display:block;width:10%;height:100%;border-radius:8px;background:#5ab4e4}
++</style>
++</head>
++<body>
++<main id="app"></main>
++<footer><div><small class="by">created by</small> <span class="name">Fr<i class="flake">❄️</i>zen Blooded</span></div></footer>
++<div aria-hidden="true"><i class="snow" style="left:8%;animation-duration:13s;animation-delay:-6s">❄</i><i class="snow" style="left:27%;animation-duration:19s;animation-delay:-9s">❄</i><i class="snow" style="left:49%;animation-duration:15s;animation-delay:-7s">❄</i><i class="snow" style="left:68%;animation-duration:22s;animation-delay:-11s">❄</i><i class="snow" style="left:88%;animation-duration:17s;animation-delay:-8s">❄</i></div>
++<nav id="nav"></nav>
++<div id="toast" role="status"></div>
++<script>
++const h=t=>`<h2>${t}</h2>`;
++const title=(t,s)=>`<h1>${t}</h1><p>${s}</p>`;
++const row=(i,n,d,tag='',msg)=>`<button class="row" data-msg="${msg||(tag.startsWith('/')?'Send '+tag+' in the bot chat':'Opens '+n)}"><span>${i}</span><div>${n}<small>${d}</small></div><span class="tag">${tag}</span></button>`;
++const rows=a=>a.map(x=>row(...x)).join('');
++const go=(v,i,n,d,c='')=>`<button class="${c}" data-go="${v}"><span>${i}</span><div>${n}<small>${d}</small></div></button>`;
++
++const shop={Shinobi:[['⚔️','Sasuke','1,500'],['🌸','Sakura','1,900'],['🍥','Naruto','2,200'],['👁️','Itachi','2,600'],['👁️','Hinata','20,000']],Jutsu:[['🧠','Mind Transmission','1,000']],Chakra:[['🔮','100 chakra','200']]};
++let tab='Shinobi';
++
++const views={
++home:()=>`<div class="box profile"><div class="who"><img src="data:image/jpeg;base64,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" alt="Profile photo"><div><b>W R E N 🐾</b><small>Telegram account</small><div class="pills"><span>✨ Lv. 1</span><span>🏆 Academy Student</span><span>👥 #1</span><span class="ok">🛡️ Alive</span></div></div></div><div class="xp"><b>Rank progress</b><small>50 / 500 XP → Genin</small></div><div class="bar"><i></i></div></div>
++<div class="stats"><div class="box">🪙<small>Konoha coins</small><b>2,000</b></div><div class="box">🔮<small>Chakra</small><b>100</b></div><div class="box">🔥<small>Streak</small><b>1/7</b></div></div>
++<div class="box streak"><header><b>🔥 Seven-day streak</b><small>1 / 7 days</small></header><div class="seals"><i class="on">1<span>✅</span></i>${[2,3,4,5,6,7].map(n=>`<i>${n}<span>🔒</span></i>`).join('')}</div><small>Day 1 claimed. Next claim unlocks after 12:00 AM IST.</small><button class="cta" data-msg="Already claimed today">✅ Claimed today</button></div>
++${h('🗺️ Explore Konoha')}<div class="grid">${[['👤','Profile'],['🎒','Inventory','bag'],['🏪','Store','shop'],['✨','Abilities','jutsu'],['🎁','Gift Store'],['🗺️','Map','map'],['💬','Feedback'],['📢','Channel']].map(([i,n,v])=>`<button ${v?`data-go="${v}"`:`data-msg="Opens ${n}"`}><span>${i}</span>${n}</button>`).join('')}</div>`,
++
++bag:()=>title('Inventory','101 items stored on your bot account.')+h('Shinobi')+row('🥷','Starter Shinobi','Shinobi','×1')+h('Chakra')+row('🔮','Chakra','Energy','×100')+h('Jutsu')+go('shop','🌀','No jutsu yet','Unlock one in the Store','row')+h('Gifts')+row('🎁','No gifts yet','Gifts from other shinobi show here')+`<button class="cta" data-msg="Inventory refreshed (preview)">Refresh inventory</button>`,
++
++shop:()=>title('Shinobi Store','Your balance: 🪙 2,000. The bot checks and charges every purchase.')+`<div class="chips">${Object.keys(shop).map(k=>`<button data-tab="${k}" aria-pressed="${k==tab}">${k}</button>`).join('')}</div><div class="cards">${shop[tab].map(([i,n,p])=>`<button data-msg="Buy ${n} for ${p} coins (preview)"><span>${i}</span>${n}<em>🪙 ${p}</em><small>${tab=='Chakra'?'Repeatable':'One-time unlock'}</small></button>`).join('')}</div>`,
++
++jutsu:()=>title('Abilities','Active ones run by command in the bot chat. Passive ones are always on.')+h('Equipped, 1 of 3')+`<div class="seals"><i class="on">🥷</i><i>＋</i><i>＋</i></div>`+h('Active')+rows([
++['⚔️','Sasuke','Adventurer: /mission gives 🌸 300','🔒','Unlock Sasuke first: /mission'],
++['🌸','Sakura','Booster: claim, patrol and mission bonus grows with level. Heals at Lv. 4','🔒','Unlock first: /claim, /mission'],
++['🍥','Naruto','Shadow clones: +3 on /mission and /patrol. May find Jiraiya within 15 patrols','🔒','Unlock first: /mission, /patrol'],
++['🐸','Jiraiya','/protect gives 24h immunity. Found through Naruto patrols','🔒','Unlock first: /protect, /patrol'],
++['👁️','Itachi','Kill and rob, 24h window. /rob needs a dead account','🔒','Unlock first: /kill, /rob, /mission'],
++['👁️','Hinata','Byakugan: reveals protection time, once per 24h, private','🔒','Unlock first: /byakugan'],
++['🧠','Mind Transmission','Hidden message, jutsu owners only','🔒','Unlock first: /mt'],
++['👤','Profile','Rank, XP, roster and stats','/profile']])
+++h('Passive')+row('🍃','Rank','Academy, genin, chūnin, jōnin, anbu, kage','🔒','Unlock first')
+++h('Itachi levels, 0 kills')+rows([['1','Anbu Itachi','Rob chance','20%'],['2','Sharingan Itachi','Rob chance','30%'],['3','Mangekyō Itachi','Rob chance','40%'],['4','Akatsuki Itachi','Rob chance','55%'],['5','Uchiha Prodigy','Rob chance','70%']])+`<p>Next milestone at 25 kills. Sakura training: not owned.</p>`,
++
++map:()=>title('Hidden Leaf Village','Every location, mission and reward is handled by the bot.')+`<button class="cta" data-msg="Opens the map in the bot">Open Konoha Map</button>`+h('Locations')+`<div class="cards">${[['🏯','Hokage Office','Claim rewards'],['🍜','Ichiraku Ramen','Buy ramen'],['🍖','BBQ','Recover'],['🛡️','Village Gate','Patrols and missions'],['🥋','Training Ground','Tsunade sessions'],['♨️','Hot Springs','Slow chakra recovery'],['🏪','Stores','Shinobi and items'],['🔒','Sand Village','Not playable yet']].map(([i,n,d])=>`<button data-msg="${i=='🔒'?'Hidden Sand Village is locked':'Enter '+n+' from the bot map'}"><span>${i}</span>${n}<small>${d}</small></button>`).join('')}</div>`,
++
++more:()=>title('More','Account, community and group actions.')+h('Your account')+rows([['👤','Profile','Rank, XP, roster and jutsu'],['🔗','Full profile page','Standalone page'],['🐾','Pets','Feed, play, train, equip','/pet'],['🏆','Leaderboard','Global and group rankings','/lb'],['👥','Equip shinobi','Three active at most','/equip']])+h('Community')+rows([['💬','Feedback','Bugs, ideas and reviews'],['📢','Official channel','Updates and announcements']])+h('Group actions')+`<p>These need a group where the bot is present.</p>`+rows([['🎯','Mission','Send a shinobi','/mission'],['🛡️','Patrol','Patrol the village','/patrol'],['🎁','Send a gift','Reply to a member','/gift'],['🗡️','Kill a target','Reply to a member','/kill'],['🎮','Games','XOXO and rock-paper-scissors','/games']])
++};
++
++const tabs=[['home','🏠','Home'],['more','📱','More']];
++let view='home';
++function draw(){
++  app.innerHTML=`<header><button class="icon" data-msg="Opens Profile" aria-label="Profile">❄️</button><div><b>Miss Frozen</b><small>Konoha mini app</small></div><button class="sync" data-msg="Synced with the bot">✅ Synced</button></header>`+(view=='home'?'':'<button class="back" data-go="home">⬅️ Home</button>')+views[view]();
++  nav.innerHTML=tabs.map(([v,i,n])=>`<button data-go="${v}" ${v==view?'aria-current="page"':''}><span>${i}</span>${n}</button>`).join('');
++}
++let timer;
++document.addEventListener('click',e=>{
++  const b=e.target.closest('button');if(!b)return;
++  const d=b.dataset;
++  if(d.go){view=d.go;draw();scrollTo(0,0)}
++  else if(d.tab){tab=d.tab;draw()}
++  else if(d.msg){toast.textContent=d.msg;clearTimeout(timer);timer=setTimeout(()=>toast.textContent='',2200)}
++});
++draw();
++</script>
++</body>
++</html>
