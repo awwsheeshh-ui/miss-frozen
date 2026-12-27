@@ -12,6 +12,9 @@ import {
 } from '../../tgcloud/lib/economy_handler.js';
 
 for (const text of [
+  `CREATE TABLE IF NOT EXISTS cleanup (id INTEGER PRIMARY KEY, chat_id INTEGER, message_id INTEGER, delete_at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS tsunade_search (telegram_id INTEGER PRIMARY KEY, status TEXT, started_at INTEGER, ends_at INTEGER, day_key TEXT, day_count INTEGER, total_searches INTEGER, found INTEGER, found_at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS clone_pending (id INTEGER PRIMARY KEY, attacker_id INTEGER, target_id INTEGER, target_shinobi TEXT, chat_id INTEGER, message_id INTEGER, window_sec INTEGER, expires_at INTEGER, status TEXT, created_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS users (
     telegram_id INTEGER PRIMARY KEY, balance INTEGER DEFAULT 0, xp INTEGER DEFAULT 0,
     kills INTEGER DEFAULT 0, username TEXT, first_name TEXT, equipped TEXT,
@@ -71,7 +74,7 @@ sent.length = 0;
 await handleEconomyCommand(message('/claim'));
 const dmClaim = sent.at(-1);
 assert.ok(htmlOf(dmClaim).includes(style(CLAIM_DM_TEXT)), `DM claim text: ${htmlOf(dmClaim)}`);
-assert.match(htmlOf(dmClaim), /<tg-button[^>]*type="web_app"[^>]*url="https:\/\/app8888370613\.tgcloud\.ai\/"/);
+assert.match(htmlOf(dmClaim), /<tg-button[^>]*type="web_app"[^>]*url="https:\/\/app9091472088\.tgcloud\.ai\/"/);
 
 sent.length = 0;
 await handleEconomyCommand(message('/daily'));
@@ -82,7 +85,7 @@ sent.length = 0;
 await handleEconomyCommand(message('/claim', 'group'));
 const groupClaim = sent.at(-1);
 assert.ok(htmlOf(groupClaim).includes(style(CLAIM_GROUP_TEXT.claim)), `group claim text: ${htmlOf(groupClaim)}`);
-assert.ok(htmlOf(groupClaim).includes('https://t.me/missfrozen_bot?start=mini_claim'));
+assert.ok(htmlOf(groupClaim).includes('https://t.me/Konohalife_bot?start=mini_claim'));
 assert.doesNotMatch(htmlOf(groupClaim), /type="web_app"/, 'no Mini App button inside a group');
 
 sent.length = 0;
