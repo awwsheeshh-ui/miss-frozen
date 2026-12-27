@@ -421,7 +421,7 @@
     return '<section class="hero">'
       + '<div class="identity">' + avatarHtml(large ? 'lg' : '')
       + '<div class="grow"><' + headingTag + ' class="who">' + esc(displayName() || 'Shinobi') + '</' + headingTag + '>'
-      + '<p class="handle">' + (profile && profile.username ? '@' + esc(profile.username) : 'Telegram account') + '</p>'
+      + (profile && profile.username ? '<p class="handle">@' + esc(profile.username) + '</p>' : '')
       + '<div class="id-meta">'
       + '<span class="chip">' + ico('spark') + 'Lv. ' + info.tier + '</span>'
       + '<span class="chip violet">' + ico('trophy') + esc(info.rank) + '</span>'

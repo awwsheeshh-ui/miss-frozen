@@ -147,7 +147,7 @@
     row.append(avatarNode(profile.displayName));
     const body = element('div', 'grow');
     body.append(element('h1', 'who', profile.displayName || 'Shinobi'));
-    body.append(element('p', 'handle', profile.username ? '@' + profile.username : 'Telegram account'));
+    if (profile.username) body.append(element('p', 'handle', '@' + profile.username));
 
     const meta = element('div', 'id-meta');
     meta.append(chip('Lv. ' + info.tier, 'spark'));
