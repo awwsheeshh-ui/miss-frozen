@@ -1,4 +1,4 @@
-name: Deploy MissFrozen Gaming (app8888370613)
+name: Deploy MissFrozen Gaming (app9091472088)
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tgcloud-deploy-app8888370613
+  group: tgcloud-deploy-app9091472088
   cancel-in-progress: false
 
 jobs:
@@ -35,14 +35,14 @@ jobs:
       - name: Validate syntax, imports and run test suite
         run: npm run validate
 
-      # Guard: this workflow may ONLY deploy app8888370613. If the token embeds an
+      # Guard: this workflow may ONLY deploy app9091472088. If the token embeds an
       # app-id (app<digits> prefix/segment) it must match; a token for the
       # other bot fails the job before anything is pushed.
-      - name: Verify token targets app8888370613
+      - name: Verify token targets app9091472088
         if: github.event_name != 'pull_request'
         env:
           TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN_MISSFROZEN }}
-          EXPECTED_APP: app8888370613
+          EXPECTED_APP: app9091472088
         run: |
           if [ -z "$TGCLOUD_TOKEN" ]; then echo "::error::Secret TGCLOUD_TOKEN_MISSFROZEN is not set"; exit 1; fi
           FOUND=$(printf '%s' "$TGCLOUD_TOKEN" | grep -oE 'app[0-9]{6,}' | head -n1 || true)
@@ -63,7 +63,7 @@ jobs:
         env:
           TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN_MISSFROZEN }}
 
-      - name: Deploy to TGCloud (app8888370613 only)
+      - name: Deploy to TGCloud (app9091472088 only)
         if: github.event_name != 'pull_request'
         run: npx tgcloud push
         env:
