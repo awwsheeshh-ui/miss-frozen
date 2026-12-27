@@ -657,10 +657,15 @@ export async function handleMapCommand(message) {
   } catch (e) {
     console.error('[map bbq sweep]', e);
   }
+  // Show the map artwork on the initial village picker, not only after
+  // selecting Leaf. Resolve the private storage photo through the same cache
+  // used by location screens.
+  const photoFileId = await getMapPhotoFileId(message.chat.id, MAP_IMAGE_FALLBACK_MESSAGE_ID);
   await sendMapRich(
     message.chat.id,
     mapBody(user, villageBody()),
     villageKeyboard(user.id),
+    { mediaFileId: photoFileId, mediaCaption: style('<b>🗺️ KONOHA MAP</b>') },
   );
 }
 
