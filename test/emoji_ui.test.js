@@ -122,11 +122,13 @@ test('navigation, stats and rewards use the requested emojis', async () => {
   app.navigate('home');
   const home = rootEl.innerHTML;
 
-  for (const [glyph, label] of [['🏠', 'Home'], ['🎒', 'Inventory'], ['🏪', 'Store'],
-    ['✨', 'Abilities'], ['🗺️', 'Map'], ['📱', 'More']]) {
+  // The bottom navigation has two tabs only; the other screens are opened from Home and More.
+  for (const [glyph, label] of [['🏠', 'Home'], ['📱', 'More']]) {
     assert.match(home, new RegExp(glyph + '</span><span>' + label + '</span>'),
       'bottom nav uses ' + glyph + ' for ' + label);
   }
+  const nav = home.slice(home.indexOf('class="bottom-nav"'), home.indexOf('</nav>'));
+  assert.equal((nav.match(/class="nav-item"/g) || []).length, 2, 'bottom nav has exactly two tabs');
 
   assert.match(home, /🪙<\/span><small>Konoha coins/, 'coins stat uses 🪙');
   assert.match(home, /🔮<\/span><small>Chakra/, 'chakra stat uses 🔮');
