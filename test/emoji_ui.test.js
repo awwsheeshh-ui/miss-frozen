@@ -111,7 +111,7 @@ test('every screen renders colour emojis only (no SVG, no monochrome fallback)',
     // One footer on every screen, above the bottom navigation.
     assert.match(html, /class="app-footer"/, page + ' has the footer');
     assert.match(html, /credit-snowflake" aria-hidden="true">❄️</, page + ' keeps the snowflake emoji');
-    assert.match(html, /MINI APP V2\.0 · SYNCED WITH @KONOHALIFE_BOT/, page + ' shows the version + sync line');
+    assert.doesNotMatch(html, /SYNCED WITH @/, page + ' has no version + sync line');
     assert.ok(html.indexOf('class="app-footer"') < html.indexOf('class="bottom-nav"'),
       page + ' footer comes before the bottom navigation');
   }

@@ -157,14 +157,12 @@ test('Mini App UI uses native colour emoji icons, never SVG glyphs', () => {
     'scripts load in dependency order');
 });
 
-test('footer keeps the creator credit, snowflake emoji and bot sync line', () => {
+test('footer keeps the creator credit, snowflake emoji without a version line', () => {
   const app = read('web', 'js', 'app.js');
   assert.match(app, /class="app-footer"/, 'app.js renders a footer element');
   assert.match(app, /created by/, 'creator credit is present');
   assert.match(app, /credit-snowflake[^>]*>❄️</, 'the credit keeps the snowflake emoji');
-  assert.match(app, /MINI APP V[' + "'\" + '] \+ VERSION/, 'app version line is rendered');
-  assert.match(app, /SYNCED WITH @/, 'bot sync line is rendered');
-  assert.match(app, /BOT_USERNAME\)\.toUpperCase\(\)/, 'sync line uses the bot username');
+  assert.doesNotMatch(app, /SYNCED WITH @/, 'no bot sync line');
   // Footer is emitted after </main> and before the bottom navigation.
   assert.match(app, /<\/main>'\s*\+ footerHtml\(\) \+ '<\/div>' \+ navHtml\(\)/,
     'footer sits above the bottom navigation');
@@ -172,7 +170,7 @@ test('footer keeps the creator credit, snowflake emoji and bot sync line', () =>
   const profile = read('web', 'profile.html');
   assert.match(profile, /class="app-footer"/);
   assert.match(profile, /credit-snowflake[^>]*>❄️</);
-  assert.match(profile, /MINI APP V2\.0 · SYNCED WITH @KONOHALIFE_BOT/);
+  assert.doesNotMatch(profile, /SYNCED WITH @/);
   const css = read('web', 'css', 'app.css');
   assert.match(css, /--nav-h/, 'shell reserves the nav height');
   assert.match(css, /padding: 14px 14px calc\(var\(--nav-h\) \+ 46px \+ env\(safe-area-inset-bottom\)\)/,
