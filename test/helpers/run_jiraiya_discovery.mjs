@@ -66,7 +66,7 @@ const USER = { id: 4242, first_name: 'Kakashi', username: 'kakashi' };
 const MENTION = '<a href="tg://user?id=4242">Kakashi</a>';
 
 // ---- 1. caption: exact lines and blank lines --------------------------------
-assert.equal(JIRAIYA_MEDIA_MESSAGE_ID, 581, 'the t.me/c/3889508991/581 photo');
+assert.equal(JIRAIYA_MEDIA_MESSAGE_ID, 4, 'the t.me/c/5671043431/4 photo');
 const caption = jiraiyaDiscoveryCaption(MENTION);
 assert.equal(
   caption,
@@ -114,8 +114,8 @@ assert.match(htmlOf(rich[0]), sentButton, 'styled rich ability button');
 assert.match(htmlOf(rich[0]), /tg:\/\/user\?id=4242/, 'the player is mentioned');
 assert.equal(rich[0].reply_markup, undefined, 'no inline keyboard alongside the rich button');
 assert.equal(rich[0].parse_mode, undefined, 'rich messages carry HTML, not parse_mode');
-assert.equal(forwardCalls[0].from_chat_id, -1003889508991, 'storage channel');
-assert.equal(forwardCalls[0].message_id, 581);
+assert.equal(forwardCalls[0].from_chat_id, -1005671043431, 'storage channel');
+assert.equal(forwardCalls[0].message_id, 4);
 assert.equal(forwardCalls[0].chat_id, USER.id, 'resolved quietly in the DM, not the group');
 assert.ok(forwardCalls.every((call) => call.chat_id !== -100777), 'no forward flashes in the group');
 

@@ -57,8 +57,8 @@ assert.equal(photos.length, 0, 'no classic sendPhoto');
 assert.equal(texts.length, 0, 'no extra wrapper message');
 assert.equal(rich[0].chat_id, GROUP, 'sent in the chat where the owner typed it');
 assert.deepEqual(rich[0].rich_message.media, [
-  { id: 'tsunade_photo', media: { type: 'photo', media: 'PHOTO_31' } },
-], 'the storage-channel Tsunade photo (message 31)');
+  { id: 'tsunade_photo', media: { type: 'photo', media: 'PHOTO_3' } },
+], 'the storage-channel Tsunade photo (message 3)');
 const tHtml = String(rich[0].rich_message.html);
 assert.match(tHtml, /<figure><img src="tg:\/\/photo\?id=tsunade_photo"\/><\/figure>/);
 assert.match(tHtml, new RegExp(style(TSUNADE_DISCOVERY_TEXT)), 'the exact production caption');
@@ -73,8 +73,8 @@ assert.equal(await handleOwnerCommand(message('/testJ', OWNER)), true);
 assert.equal(rich.length, 1, 'one rich discovery message');
 assert.equal(rich[0].chat_id, GROUP);
 assert.deepEqual(rich[0].rich_message.media, [
-  { id: 'jiraiya_photo', media: { type: 'photo', media: 'PHOTO_581' } },
-], 'the storage-channel Jiraiya photo (message 581)');
+  { id: 'jiraiya_photo', media: { type: 'photo', media: 'PHOTO_4' } },
+], 'the storage-channel Jiraiya photo (message 4)');
 const html = String(rich[0].rich_message.html);
 assert.match(html, /<figure><img src="tg:\/\/photo\?id=jiraiya_photo"\/><\/figure>/);
 assert.doesNotMatch(html, /<br\s*\/?>/, 'no <br> tags (unsupported — they blow the layout up)');

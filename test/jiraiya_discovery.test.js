@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 // Round 12 → round 19 — Jiraiya found on a Naruto patrol.
 //
-// Same moment as finding Tsunade: the storage-channel photo (t.me/c/3889508991/581)
+// Same moment as finding Tsunade: the storage-channel photo (t.me/c/5671043431/4)
 // plus the discovery caption, delivered with the /map rich-message method — the
 // photo embedded as a <figure> (rich_message.media) and a real rich ❄️ button
 // (frozenblooded/14) instead of a classic inline keyboard.
@@ -13,7 +13,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 
 test('Jiraiya discovery keeps the exact caption spacing', () => {
   const source = read('tgcloud/lib/rpg/jiraiya_discovery.js');
-  assert.match(source, /JIRAIYA_MEDIA_MESSAGE_ID = 581/, 'the storage-channel photo');
+  assert.match(source, /JIRAIYA_MEDIA_MESSAGE_ID = 4/, 'the storage-channel photo');
   assert.match(source, /🐸 \$\{mentionHtml\}\\n\\n\\n\\n/, 'three blank lines after the mention');
   assert.match(source, /near the hot springs!\\n\\n/, 'one blank line before the last line');
   assert.match(source, /' he was busy with his “<span class="tg-spoiler">research<\/span>”\.\.\.🤫'/, 'tail line');
