@@ -1,0 +1,102 @@
+diff --git a/test/emoji_ui.test.js b/test/emoji_ui.test.js
+index 7fd129a..ca5b5e2 100644
+--- a/test/emoji_ui.test.js
++++ b/test/emoji_ui.test.js
+@@ -111,7 +111,7 @@ test('every screen renders colour emojis only (no SVG, no monochrome fallback)',
+     // One footer on every screen, above the bottom navigation.
+     assert.match(html, /class="app-footer"/, page + ' has the footer');
+     assert.match(html, /credit-snowflake" aria-hidden="true">❄️</, page + ' keeps the snowflake emoji');
+-    assert.match(html, /MINI APP V2\.0 · SYNCED WITH @KONOHALIFE_BOT/, page + ' shows the version + sync line');
++    assert.doesNotMatch(html, /SYNCED WITH @/, page + ' has no version + sync line');
+     assert.ok(html.indexOf('class="app-footer"') < html.indexOf('class="bottom-nav"'),
+       page + ' footer comes before the bottom navigation');
+   }
+diff --git a/test/streak_miniapp.test.js b/test/streak_miniapp.test.js
+index 938e360..456b513 100644
+--- a/test/streak_miniapp.test.js
++++ b/test/streak_miniapp.test.js
+@@ -157,14 +157,12 @@ test('Mini App UI uses native colour emoji icons, never SVG glyphs', () => {
+     'scripts load in dependency order');
+ });
+ 
+-test('footer keeps the creator credit, snowflake emoji and bot sync line', () => {
++test('footer keeps the creator credit, snowflake emoji without a version line', () => {
+   const app = read('web', 'js', 'app.js');
+   assert.match(app, /class="app-footer"/, 'app.js renders a footer element');
+   assert.match(app, /created by/, 'creator credit is present');
+   assert.match(app, /credit-snowflake[^>]*>❄️</, 'the credit keeps the snowflake emoji');
+-  assert.match(app, /MINI APP V[' + "'\" + '] \+ VERSION/, 'app version line is rendered');
+-  assert.match(app, /SYNCED WITH @/, 'bot sync line is rendered');
+-  assert.match(app, /BOT_USERNAME\)\.toUpperCase\(\)/, 'sync line uses the bot username');
++  assert.doesNotMatch(app, /SYNCED WITH @/, 'no bot sync line');
+   // Footer is emitted after </main> and before the bottom navigation.
+   assert.match(app, /<\/main>'\s*\+ footerHtml\(\) \+ '<\/div>' \+ navHtml\(\)/,
+     'footer sits above the bottom navigation');
+@@ -172,7 +170,7 @@ test('footer keeps the creator credit, snowflake emoji and bot sync line', () =>
+   const profile = read('web', 'profile.html');
+   assert.match(profile, /class="app-footer"/);
+   assert.match(profile, /credit-snowflake[^>]*>❄️</);
+-  assert.match(profile, /MINI APP V2\.0 · SYNCED WITH @KONOHALIFE_BOT/);
++  assert.doesNotMatch(profile, /SYNCED WITH @/);
+   const css = read('web', 'css', 'app.css');
+   assert.match(css, /--nav-h/, 'shell reserves the nav height');
+   assert.match(css, /padding: 14px 14px calc\(var\(--nav-h\) \+ 46px \+ env\(safe-area-inset-bottom\)\)/,
+diff --git a/web/css/app.css b/web/css/app.css
+index 8023eb1..8adb064 100644
+--- a/web/css/app.css
++++ b/web/css/app.css
+@@ -1247,3 +1247,17 @@ h1, .page-title {
+   .winter-scenery .scene-emoji { animation: none; }
+   .scrim, .sheet { animation: none; }
+ }
++
++/* Footer: small "created by", large creator name. */
++.credit-by { font-size: 12px; }
++.credit a { display: inline-block; font-size: 24px; white-space: nowrap; }
++
++/* Home polish. */
++.stat-card { border-radius: 20px; }
++.stat-card strong { font-size: 22px; }
++.streak-days .day { min-height: 54px; border-radius: 14px; }
++.tile { border-radius: 18px; box-shadow: 0 6px 16px rgba(60, 130, 180, 0.11); }
++.tile-icon { width: 44px; height: 44px; border-radius: 14px; }
++.tile-icon .emoji-icon { font-size: 24px; }
++.tile strong { font-size: 11.5px; }
++.credit-snowflake { animation-duration: 5s; }
+diff --git a/web/js/app.js b/web/js/app.js
+index 6085efb..43298ec 100644
+--- a/web/js/app.js
++++ b/web/js/app.js
+@@ -23,7 +23,6 @@
+   };
+   const S = window.FBStreak || null;
+ 
+-  const VERSION = '2.0';
+ 
+   const tg = window.Telegram && window.Telegram.WebApp;
+   if (tg) {
+@@ -235,9 +234,8 @@
+ 
+   function footerHtml() {
+     return '<footer class="app-footer">'
+-      + '<p class="credit">created by <a href="https://t.me/frozenblooded" data-url="https://t.me/frozenblooded">'
++      + '<p class="credit"><span class="credit-by">created by</span> <a href="https://t.me/frozenblooded" data-url="https://t.me/frozenblooded">'
+       + '𝑭𝒓<span class="credit-snowflake" aria-hidden="true">❄️</span>𝒛𝒆𝒏 𝑩𝒍𝒐𝒐𝒅𝒆𝒅</a></p>'
+-      + '<p class="version-line">MINI APP V' + VERSION + ' · SYNCED WITH @' + esc(C.BOT_USERNAME).toUpperCase() + '</p>'
+       + '</footer>';
+   }
+ 
+diff --git a/web/profile.html b/web/profile.html
+index 3bc3f35..5d86823 100644
+--- a/web/profile.html
++++ b/web/profile.html
+@@ -80,8 +80,7 @@
+     <section id="profile-content" class="profile-content" aria-label="Your bot profile"></section>
+ 
+     <footer class="app-footer">
+-      <p class="credit">created by <a href="https://t.me/frozenblooded">𝑭𝒓<span class="credit-snowflake" aria-hidden="true">❄️</span>𝒛𝒆𝒏 𝑩𝒍𝒐𝒐𝒅𝒆𝒅</a></p>
+-      <p class="version-line">MINI APP V2.0 · SYNCED WITH @KONOHALIFE_BOT</p>
++      <p class="credit"><span class="credit-by">created by</span> <a href="https://t.me/frozenblooded">𝑭𝒓<span class="credit-snowflake" aria-hidden="true">❄️</span>𝒛𝒆𝒏 𝑩𝒍𝒐𝒐𝒅𝒆𝒅</a></p>
+     </footer>
+   </main>
+   <script src="/js/icons.js"></script>
