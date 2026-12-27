@@ -74,7 +74,9 @@ export async function getMapPhotoFileId(chatId, storageMessageId) {
 export async function getStoragePhotoFileId(chatId, storageChatId, storageMessageId) {
   const sid = storageMessageId;
   if (!sid) return null;
-  const cached = await getCachedFileId(sid);
+  // Negative keys isolate the new channel from legacy positive message IDs.
+  const cacheKey = storageChatId === MAP_IMAGE_CHAT_ID ? -sid : sid;
+  const cached = await getCachedFileId(cacheKey);
   if (cached) return cached;
 
   let temporaryMessageId = null;
@@ -88,7 +90,7 @@ export async function getStoragePhotoFileId(chatId, storageChatId, storageMessag
     });
     temporaryMessageId = forwarded?.message_id ?? forwarded?.result?.message_id ?? null;
     fileId = extractFileId(forwarded);
-    if (fileId) await putCachedFileId(sid, fileId);
+    if (fileId) await putCachedFileId(cacheKey, fileId);
     else console.error('[map photo file_id] forward did not return a photo', sid);
   } catch (e) {
     console.error('[map photo file_id]', e?.description || e?.message || e);
@@ -123,7 +125,7 @@ async function copyFromStorage(chatId, storageMessageId, caption, markup) {
     ...(markup ? { reply_markup: markup } : {}),
   });
   const fid = extractFileId(result);
-  if (fid) await putCachedFileId(storageMessageId, fid);
+  if (fid) await putCachedFileId(-storageMessageId, fid);
   const newId = result?.message_id ?? result?.result?.message_id ?? null;
   return { ok: true, messageId: newId, fileId: fid };
 }
@@ -142,7 +144,7 @@ export async function showMapPhoto({
 }) {
   const markup = markupOf(replyMarkup);
   const sid = storageMessageId || MAP_IMAGE_MESSAGE_ID;
-  const fileId = await getCachedFileId(sid);
+  const fileId = await getCachedFileId(-sid);
 
   // 1) In-place media swap when we already have file_id + message
   if (fileId && messageId) {
