@@ -11,6 +11,8 @@ import { extractQuote } from './quote/extract.js';
 import { resolveAvatar } from './quote/avatar.js';
 import { escapeHtml } from './texts.js';
 import { warmStoragePhotos } from './map/media.js';
+import { cleanupStatus } from './cleanup_track.js';
+import { unixNow } from './scheduling/time.js';
 import { storagePhotoRefs } from './map/media_refs.js';
 
 const bold = (text) => ({ type: 'bold', text });
@@ -290,6 +292,35 @@ async function handleDiscoveryPreview(message, kind) {
  * copy deleted. Photos already cached are skipped. Run it after changing the
  * storage channel or message ids.
  */
+/**
+ * `/cleanup` — owner-only. Shows the auto-delete queue: what is pending, what is
+ * overdue, when the cleanup task last ran, and the last Telegram refusal.
+ */
+export async function handleCleanupStatus(message) {
+  const from = message.from;
+  if (!from) return true;
+  if (from.id !== OWNER_ID) {
+    await sayRich(message.chat.id, deniedBlocks(from), '⛔ Only the bot owner can use this command.');
+    return true;
+  }
+  const s = await cleanupStatus();
+  const minutesAgo = (sec) => `${Math.floor(sec / 60)} min`;
+  const lines = [
+    `Pending: ${s.pending} · due now: ${s.due}`,
+    `Oldest overdue: ${s.overdueSec ? minutesAgo(s.overdueSec) : 'none'}`,
+    `Last cleanup run: ${s.lastRunAt ? minutesAgo(unixNow() - s.lastRunAt) + ' ago' : 'never'}`,
+    s.lastError
+      ? `Last error (chat ${s.lastError.chat_id}, message ${s.lastError.message_id}): ${s.lastError.last_error}`
+      : 'Last error: none',
+  ];
+  await sayRich(
+    message.chat.id,
+    [para(mention(from)), head('🧹 AUTO-DELETE'), ...lines.map((l) => para(escapeHtml(l)))],
+    `🧹 Auto-delete\n${lines.join('\n')}`,
+  );
+  return true;
+}
+
 export async function handleMapCache(message) {
   const from = message.from;
   if (!from) return true;
@@ -323,6 +354,7 @@ export async function handleOwnerCommand(message) {
   // Temporary diagnostic: report each step of the /q avatar pipeline.
   if (cmd === '/qdebug') return handleQuoteDebug(message);
   if (cmd === '/mapcache') return handleMapCache(message);
+  if (cmd === '/cleanup') return handleCleanupStatus(message);
   return false;
 }
 

@@ -62,6 +62,10 @@ export async function ensureSchedulingSchema() {
   try {
     await db.run(sql.raw('ALTER TABLE cleanup ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0'));
   } catch (_) { /* column already present */ }
+  // Last Telegram refusal for a row waiting to be deleted (shown by /cleanup).
+  try {
+    await db.run(sql.raw('ALTER TABLE cleanup ADD COLUMN last_error TEXT'));
+  } catch (_) { /* column already present */ }
   schemaReady = true;
 }
 

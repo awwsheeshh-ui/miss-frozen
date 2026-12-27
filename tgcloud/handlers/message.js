@@ -24,10 +24,15 @@ import { handleCouponWizardText } from '../lib/coupons.js';
 import { rememberInbound } from '../lib/reply_target.js';
 import { restorePetsOnFirstInteraction } from '../lib/pet/migration.js';
 import { handleQuoteCommand, parseQuoteCommand } from '../lib/quote_stickers.js';
+import { trackUserCommand } from '../lib/cleanup_track.js';
 
 export default async function (message, ctx) {
   // Command replies are sent as replies to the command message (60s window).
   if (String(message?.text || '').trim().startsWith('/')) rememberInbound(message);
+
+  // Group commands addressed to this bot are removed with the bot's replies
+  // (10 minutes). Ordinary group messages are never recorded.
+  await trackUserCommand(message);
 
   // First interaction: restore the pets this user owned in the legacy economy.db
   // (one primary-key lookup once the user is marked processed).
