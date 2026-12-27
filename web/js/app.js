@@ -206,17 +206,15 @@
       : '<span class="sync-pill">' + ico('refresh') + 'Connecting</span>';
     return '<header class="app-header">'
       + '<div class="brand-mark">' + ico('logo') + '</div>'
-      + '<div><div class="brand-name">Miss Frozen</div><div class="brand-sub">Konoha · Mini App</div></div>'
+      + '<div><div class="brand-name">Miss Frozen</div><div class="brand-sub">Konoha mini app</div></div>'
       + '<span class="header-spacer"></span>' + sync
       + '</header>';
   }
 
+  // Two tabs only. Inventory, Store, Abilities, Map and Gifts are reached from
+  // Home and More; navKey() keeps the More tab lit on those screens.
   const NAV = [
     { page: 'home', icon: 'home', label: 'Home' },
-    { page: 'inventory', icon: 'inventory', label: 'Inventory' },
-    { page: 'store', icon: 'store', label: 'Store' },
-    { page: 'abilities', icon: 'ability', label: 'Abilities' },
-    { page: 'map', icon: 'map', label: 'Map' },
     { page: 'more', icon: 'more', label: 'More' },
   ];
 
