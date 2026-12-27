@@ -1,32 +1,32 @@
 /* ============================================================================
-   MISS FROZEN — Frozen-inspired winter Mini App theme
-   Soft icy blue, snow white and pale sky blue. Frosted-glass bubble cards,
-   gentle shadows, decorative snowfall and snowy scenery at the screen edges.
-   Layout, spacing and structure are unchanged from the previous design.
+   MISS FROZEN — Shinobi Life redesign (winter Mini App)
+   Clean white cards on a pale ice gradient, deep blue accents, Plus Jakarta
+   Sans for text and Playfair Display for the wordmark. Same screens, data and
+   actions as before; only the visual layer changed.
    ========================================================================== */
 
 :root {
   /* Surfaces */
-  --bg-0: #f7fcff;
-  --bg-1: #edf7ff;
-  --bg-2: #dcecfa;
-  --panel: rgba(255, 255, 255, 0.72);
-  --panel-strong: rgba(255, 255, 255, 0.92);
-  --panel-soft: rgba(255, 255, 255, 0.56);
-  --raised: rgba(255, 255, 255, 0.86);
-  --frost: rgba(255, 255, 255, 0.66);
+  --bg-0: #f7fbff;
+  --bg-1: #eef7fd;
+  --bg-2: #e3f1fc;
+  --panel: rgba(255, 255, 255, 0.94);
+  --panel-strong: rgba(255, 255, 255, 0.98);
+  --panel-soft: rgba(255, 255, 255, 0.82);
+  --raised: rgba(255, 255, 255, 0.96);
+  --frost: rgba(255, 255, 255, 0.9);
 
   /* Ink */
-  --ink: #25455f;
-  --ink-soft: #43637d;
-  --muted: #4f6d86;
-  --faint: #587891;
+  --ink: #1d3048;
+  --ink-soft: #2b4560;
+  --muted: #64788f;
+  --faint: #6f8399;
 
   /* Accents */
-  --ice: #4f9ecf;
-  --ice-soft: rgba(122, 196, 235, 0.18);
-  --glacier: #3f8fbf;
-  --ice-deep: #2e6f9c;
+  --ice: #1878b8;
+  --ice-soft: rgba(24, 120, 184, 0.1);
+  --glacier: #1878b8;
+  --ice-deep: #0f5d91;
   --violet: #7e8fd0;
   --violet-soft: rgba(126, 143, 208, 0.14);
   --gold: #94661c;
@@ -37,23 +37,23 @@
   --danger-soft: rgba(226, 138, 152, 0.16);
 
   /* Lines & depth */
-  --line: rgba(255, 255, 255, 0.9);
-  --line-soft: rgba(147, 187, 216, 0.28);
-  --line-strong: rgba(255, 255, 255, 0.98);
-  --shadow: 0 16px 38px rgba(109, 152, 190, 0.18);
-  --shadow-sm: 0 8px 20px rgba(109, 152, 190, 0.14);
-  --glow: 0 0 0 1px rgba(255, 255, 255, 0.85), 0 18px 40px rgba(109, 152, 190, 0.2);
+  --line: #dcebf6;
+  --line-soft: #dcebf6;
+  --line-strong: #ffffff;
+  --shadow: 0 10px 26px rgba(60, 130, 180, 0.14);
+  --shadow-sm: 0 6px 16px rgba(60, 130, 180, 0.12);
+  --glow: 0 0 0 1px #ffffff, 0 14px 30px rgba(60, 130, 180, 0.16);
 
   /* Shape */
   --r-xs: 12px;
-  --r-sm: 16px;
-  --r-md: 22px;
-  --r-lg: 26px;
+  --r-sm: 18px;
+  --r-md: 20px;
+  --r-lg: 24px;
   --r-pill: 999px;
 
   --nav-h: 68px;
-  --font: "SF Pro Rounded", "SF Pro Display", "Avenir Next", "Nunito", "Segoe UI Variable",
-    "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Playfair Display", Georgia, serif;
 
   color-scheme: light;
 }
@@ -68,11 +68,7 @@ body {
   font-size: 15px;
   line-height: 1.45;
   letter-spacing: 0.004em;
-  background:
-    radial-gradient(1100px 560px at 82% -14%, rgba(255, 255, 255, 0.96), transparent 62%),
-    radial-gradient(820px 480px at -12% 2%, rgba(214, 238, 255, 0.92), transparent 60%),
-    radial-gradient(900px 620px at 50% 118%, rgba(196, 226, 248, 0.85), transparent 62%),
-    linear-gradient(180deg, #f9fdff 0%, #eef8ff 44%, #dcecfa 100%);
+  background: linear-gradient(180deg, #f7fbff 0%, #e3f1fc 100%);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -195,7 +191,8 @@ img { max-width: 100%; }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 15px;
+  font-family: var(--font-display);
+  font-size: 16px;
   font-weight: 800;
   letter-spacing: 0.012em;
   color: var(--ink);
@@ -283,12 +280,10 @@ h1, .page-title {
 .card {
   position: relative;
   border-radius: var(--r-md);
-  background:
-    linear-gradient(168deg, rgba(255, 255, 255, 0.86), rgba(243, 250, 255, 0.7));
+  background: #fffffff0;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.98),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.72),
-    var(--shadow-sm);
+    inset 0 0 0 1px #dcebf6,
+    0 6px 16px rgba(60, 130, 180, 0.12);
   padding: 14px;
 }
 .card.flat {
@@ -316,13 +311,9 @@ h1, .page-title {
   overflow: hidden;
   padding: 16px;
   border-radius: var(--r-lg);
-  background:
-    radial-gradient(320px 160px at 106% -24%, rgba(255, 255, 255, 0.95), transparent 70%),
-    radial-gradient(280px 180px at -16% 120%, rgba(206, 234, 252, 0.85), transparent 72%),
-    linear-gradient(158deg, rgba(255, 255, 255, 0.94), rgba(230, 244, 255, 0.82));
+  background: #fffffff0;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px #dcebf6,
     var(--shadow);
   backdrop-filter: blur(16px) saturate(1.15);
   -webkit-backdrop-filter: blur(16px) saturate(1.15);
@@ -459,11 +450,10 @@ h1, .page-title {
   overflow: hidden;
   padding: 12px 10px 11px;
   border-radius: var(--r-sm);
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.92), rgba(240, 249, 255, 0.76));
+  background: #fffffff0;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.98),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.78),
-    0 8px 18px rgba(108, 155, 194, 0.14);
+    inset 0 0 0 1px #dcebf6,
+    0 6px 16px rgba(60, 130, 180, 0.12);
   min-width: 0;
 }
 /* Soft icy highlight in the corner instead of a hard accent bar. */
@@ -630,8 +620,8 @@ h1, .page-title {
 .btn[disabled]:active { transform: none; }
 
 .btn-primary {
-  color: #1c4a66;
-  background: linear-gradient(180deg, #e6f7ff 0%, #bfe7fb 52%, #9cd6f3 100%);
+  color: #0f5d91;
+  background: linear-gradient(180deg, #e4f5ff 0%, #bfe4fb 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
     inset 0 0 0 1px rgba(255, 255, 255, 0.8),
@@ -1149,6 +1139,9 @@ h1, .page-title {
   text-align: center;
 }
 .credit {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
   margin: 0;
   font-size: 11.5px;
   line-height: 1.6;
