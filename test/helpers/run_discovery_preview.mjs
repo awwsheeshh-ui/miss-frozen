@@ -14,6 +14,9 @@ await db.run(sql.raw(`CREATE TABLE IF NOT EXISTS map_media_cache (
   storage_message_id INTEGER PRIMARY KEY,
   file_id TEXT NOT NULL
 )`));
+// Discovery photos come from the owner /mapcache cache. Storage-channel keys are negative.
+await db.run(sql`INSERT OR REPLACE INTO map_media_cache (storage_message_id, file_id) VALUES (-3, 'PHOTO_3')`);
+await db.run(sql`INSERT OR REPLACE INTO map_media_cache (storage_message_id, file_id) VALUES (-4, 'PHOTO_4')`);
 await db.run(sql.raw(`CREATE TABLE IF NOT EXISTS shinobi_state (
   telegram_id INTEGER NOT NULL, shinobi TEXT NOT NULL, level INTEGER NOT NULL DEFAULT 1,
   patrol_streak INTEGER NOT NULL DEFAULT 0, exhausted_until INTEGER NOT NULL DEFAULT 0,
@@ -66,6 +69,8 @@ assert.match(tHtml, /<tg-button[^>]*type="url"[^>]*url="https:\/\/t\.me\/frozenb
   'the Tsunade ability button is attached');
 assert.doesNotMatch(tHtml, /<br\s*\/?>/, 'no <br> tags in rich HTML');
 assert.equal(rich[0].reply_markup, undefined, 'no inline keyboard alongside the rich button');
+
+assert.equal(forwards.length, 0, 'the Tsunade discovery never forwards the photo');
 
 // ---- 2. /testJ sends the real rich Jiraiya discovery ----------------------
 reset();

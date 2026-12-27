@@ -87,15 +87,9 @@ export async function sendJiraiyaDiscovery(user, groupChatId = null) {
     .filter((id, i, all) => id && all.indexOf(id) === i);
   // Delivery order: the group where the Naruto patrol was dispatched, then DM.
   const targets = uniqueIds([groupChatId, user?.id]);
-  // Resolve the storage-channel file_id in the DM when possible: the cold cache
-  // forwards the photo and deletes it again, which should not flash in the group.
-  const resolveTargets = uniqueIds([user?.id, groupChatId]);
-
-  let fileId = null;
-  for (const chatId of resolveTargets) {
-    fileId = await getMapPhotoFileId(chatId, JIRAIYA_MEDIA_MESSAGE_ID);
-    if (fileId) break;
-  }
+  // Cache-only: the photo's file_id comes from the owner `/mapcache` warm-up.
+  // On a miss the discovery is sent as text, never by forwarding the photo.
+  const fileId = await getMapPhotoFileId(user?.id, JIRAIYA_MEDIA_MESSAGE_ID);
   const caption = style(jiraiyaDiscoveryCaption(mentionHtml));
 
   for (const chatId of targets) {

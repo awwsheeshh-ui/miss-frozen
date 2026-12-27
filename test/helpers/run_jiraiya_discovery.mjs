@@ -29,6 +29,8 @@ await db.run(sql.raw(`CREATE TABLE IF NOT EXISTS map_media_cache (
   storage_message_id INTEGER PRIMARY KEY,
   file_id TEXT NOT NULL
 )`));
+// The Jiraiya photo comes from the owner /mapcache cache (negative storage key).
+await db.run(sql`INSERT OR REPLACE INTO map_media_cache (storage_message_id, file_id) VALUES (-4, 'JIRAIYA_PHOTO')`);
 await db.run(sql.raw(`CREATE TABLE IF NOT EXISTS tsunade_search (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   telegram_id INTEGER, status TEXT, ends_at INTEGER
@@ -114,10 +116,7 @@ assert.match(htmlOf(rich[0]), sentButton, 'styled rich ability button');
 assert.match(htmlOf(rich[0]), /tg:\/\/user\?id=4242/, 'the player is mentioned');
 assert.equal(rich[0].reply_markup, undefined, 'no inline keyboard alongside the rich button');
 assert.equal(rich[0].parse_mode, undefined, 'rich messages carry HTML, not parse_mode');
-assert.equal(forwardCalls[0].from_chat_id, -1005671043431, 'storage channel');
-assert.equal(forwardCalls[0].message_id, 4);
-assert.equal(forwardCalls[0].chat_id, USER.id, 'resolved quietly in the DM, not the group');
-assert.ok(forwardCalls.every((call) => call.chat_id !== -100777), 'no forward flashes in the group');
+assert.equal(forwardCalls.length, 0, 'the discovery is cache-only: no forward in the DM or the group');
 
 // ---- 4. rich unsupported → classic photo + inline button --------------------
 const savedRich = api.sendRichMessage;
@@ -172,7 +171,8 @@ assert.equal(texts[0].reply_markup.inline_keyboard[0][0].url, 'https://t.me/froz
 // ---- 7. a real Naruto patrol awards Jiraiya and announces him once ---------
 api.sendRichMessage = savedRich;
 api.sendPhoto = savedPhoto;
-api.forwardMessage = async () => ({ message_id: 79, photo: [{ file_id: 'JIRAIYA_PHOTO' }] });
+forwardCalls.length = 0;
+api.forwardMessage = async (p) => { forwardCalls.push(p); return { message_id: 79, photo: [{ file_id: 'JIRAIYA_PHOTO' }] }; };
 rich.length = 0;
 photos.length = 0;
 

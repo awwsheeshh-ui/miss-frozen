@@ -10,6 +10,8 @@ import { OWNER_ID } from './config.js';
 import { extractQuote } from './quote/extract.js';
 import { resolveAvatar } from './quote/avatar.js';
 import { escapeHtml } from './texts.js';
+import { warmStoragePhotos } from './map/media.js';
+import { storagePhotoRefs } from './map/media_refs.js';
 
 const bold = (text) => ({ type: 'bold', text });
 const para = (...t) => ({ type: 'paragraph', text: t.length === 1 ? t[0] : t });
@@ -280,6 +282,31 @@ async function handleDiscoveryPreview(message, kind) {
   return true;
 }
 
+/**
+ * `/mapcache` — owner-only warm-up of every storage-channel photo.
+ *
+ * The only place that forwards storage photos. Each photo is forwarded into the
+ * owner's DM (so nothing flashes in a group), its file_id is saved and the temp
+ * copy deleted. Photos already cached are skipped. Run it after changing the
+ * storage channel or message ids.
+ */
+export async function handleMapCache(message) {
+  const from = message.from;
+  if (!from) return true;
+  if (from.id !== OWNER_ID) {
+    await sayRich(message.chat.id, deniedBlocks(from), '⛔ Only the bot owner can use this command.');
+    return true;
+  }
+  const lines = await warmStoragePhotos(OWNER_ID, storagePhotoRefs());
+  const ok = lines.filter((l) => l.startsWith('✅')).length;
+  await sayRich(
+    message.chat.id,
+    [para(mention(from)), head('🗺️ MAP CACHE'), para(`${ok}/${lines.length} photos cached.`), ...lines.map((l) => para(l))],
+    `🗺️ Map cache: ${ok}/${lines.length} photos cached.\n${lines.join('\n')}`,
+  );
+  return true;
+}
+
 export async function handleOwnerCommand(message) {
   const text = message.text || '';
   if (!text.startsWith('/')) return false;
@@ -295,6 +322,7 @@ export async function handleOwnerCommand(message) {
   if (cmd === '/testj' || cmd === '/test_j') return handleDiscoveryPreview(message, 'jiraiya');
   // Temporary diagnostic: report each step of the /q avatar pipeline.
   if (cmd === '/qdebug') return handleQuoteDebug(message);
+  if (cmd === '/mapcache') return handleMapCache(message);
   return false;
 }
 
