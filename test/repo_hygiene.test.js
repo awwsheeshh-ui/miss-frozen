@@ -45,9 +45,9 @@ test('validate.js keeps the audit guards', () => {
 test('only the MissFrozen app can be deployed', () => {
   const workflow = read('.github/workflows/deploy.yml');
   const config = read('tgcloud/lib/config.js');
-  assert.match(config, /app8888370613/, 'the bot config names the app');
-  assert.match(workflow, /app8888370613/, 'the workflow pins the app id');
-  const others = (workflow.match(/app\d{6,}/g) || []).filter((id) => id !== 'app8888370613');
+  assert.match(config, /app9091472088/, 'the bot config names the app');
+  assert.match(workflow, /app9091472088/, 'the workflow pins the app id');
+  const others = (workflow.match(/app\d{6,}/g) || []).filter((id) => id !== 'app9091472088');
   assert.deepEqual(others, [], 'no second app id in the deploy workflow');
   assert.match(workflow, /if: github\.event_name != 'pull_request'/, 'deploy never runs on PRs');
 });
