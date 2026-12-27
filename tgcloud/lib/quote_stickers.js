@@ -15,6 +15,7 @@ import { api, InputFile } from 'sdk';
 import { BOT_USERNAME } from './config.js';
 import { escapeHtml } from './texts.js';
 import { replyParametersFor } from './reply_target.js';
+import { trackSentMessages } from './cleanup_track.js';
 import { extractQuote, quoteSourceOf } from './quote/extract.js';
 import { renderQuotePng } from './quote/render.js';
 import { resolveAvatar } from './quote/avatar.js';
@@ -76,12 +77,13 @@ const MESSAGES = {
 
 async function reply(message, html) {
   try {
-    await api.sendMessage({
+    const sent = await api.sendMessage({
       chat_id: message.chat.id,
       text: html,
       parse_mode: 'HTML',
       reply_parameters: replyParametersFor(message.chat.id),
     });
+    await trackSentMessages(message.chat.id, sent);
   } catch (e) {
     console.error('[quote reply]', e?.description || e?.message || e);
   }
@@ -173,10 +175,11 @@ async function handleQuote(message, mode = null) {
   }
 
   try {
-    await api.sendSticker({
+    const sent = await api.sendSticker({
       chat_id: message.chat.id,
       sticker: new InputFile(rendered.bytes, 'quote.png', { type: 'image/png' }),
     });
+    await trackSentMessages(message.chat.id, sent);
   } catch (e) {
     console.error('[quote send sticker]', e?.description || e?.message || e);
     await reply(message, MESSAGES.api);

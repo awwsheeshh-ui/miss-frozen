@@ -59,6 +59,7 @@ export const COMMANDS = [
   { cmd: '/testT', desc: 'Preview the Tsunade discovery message (owner)', access: 'owner' },
   { cmd: '/testJ', desc: 'Preview the Jiraiya discovery message (owner)', access: 'owner' },
   { cmd: '/mapcache', desc: 'Cache every map/discovery/pet photo file id (owner)', access: 'owner' },
+  { cmd: '/cleanup', desc: 'Auto-delete queue: pending, overdue, last run, last error (owner)', access: 'owner' },
   // Hidden diagnostic: reports each step of the /q avatar pipeline.
   { cmd: '/qdebug', desc: 'Diagnose the /q avatar pipeline (owner)', access: 'owner', hidden: true },
 ];

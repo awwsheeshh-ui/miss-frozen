@@ -2,6 +2,7 @@ import { api as telegramApi } from 'sdk';
 import { styleOutgoingPayload } from './message_style.js';
 import { isFrozenBloodedLabel } from './universal_buttons.js';
 import { replyParametersFor } from './reply_target.js';
+import { TRACKED_SEND_METHODS, trackSentMessages } from './cleanup_track.js';
 
 const esc = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const escAttr = (value) => esc(value).replace(/"/g, '&quot;');
@@ -148,7 +149,8 @@ export const api = new Proxy(telegramApi, {
   get(target, property) {
     const method = Reflect.get(target, property, target);
     if (typeof method !== 'function') return method;
-    return async (...args) => {
+    const name = String(property);
+    const call = async (...args) => {
       let injected = false;
       if (args.length > 0) {
         const prepared = withReplyTarget(String(property), styleOutgoingPayload(args[0]));
@@ -176,6 +178,14 @@ export const api = new Proxy(telegramApi, {
         }
         throw error;
       }
+    };
+    // Every bot message sent to a group is recorded for auto-deletion here,
+    // whichever module sent it. Recording never blocks or fails the send.
+    if (!TRACKED_SEND_METHODS.has(name)) return call;
+    return async (...args) => {
+      const result = await call(...args);
+      await trackSentMessages(args[0]?.chat_id, result);
+      return result;
     };
   },
 });

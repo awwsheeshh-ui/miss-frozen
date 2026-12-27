@@ -90,6 +90,8 @@ export const cleanup = table('cleanup', {
   deleteAt: integer('delete_at').notNull(),
   // Temporary delete failures retried so far (bounded by the cleanup task).
   attempts: integer('attempts').notNull().default(0),
+  // Last Telegram refusal while the row waits (shown by /cleanup).
+  lastError: text('last_error'),
 }, (t) => ({
   due: index('idx_cleanup_due').on(t.deleteAt),
 }));
