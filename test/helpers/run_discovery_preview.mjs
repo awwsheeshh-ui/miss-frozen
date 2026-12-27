@@ -115,7 +115,7 @@ for (const cmd of ['/testT', '/testJ']) {
 
 // ---- 6. the @bot suffix used in groups still resolves -------------------
 reset();
-assert.equal(await handleOwnerCommand(message('/testT@missfrozen_bot', OWNER)), true);
+assert.equal(await handleOwnerCommand(message('/testT@Konohalife_bot', OWNER)), true);
 assert.equal(rich.length, 1, '/testT@bot works in a group');
 
 // ---- 7. unrelated owner commands are untouched --------------------------

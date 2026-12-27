@@ -24,7 +24,7 @@ import { emojiCodepointOf, resolveNameEmoji } from './quote/emoji.js';
 export const QUOTE_COMMANDS = new Set(['q', 'own']);
 
 /**
- * Parse `/q`, `/q@missfrozen_bot`, `/q r`, `/own`.
+ * Parse `/q`, `/q@Konohalife_bot`, `/q r`, `/own`.
  * Returns { command, atBot, mode } or null for any other text.
  *
  * `mode: 'reply'` for `/q r` — quote the message that the replied-to message was

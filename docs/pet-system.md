@@ -1,6 +1,6 @@
 # Pet System (`/pet`)
 
-Pet system for MissFrozen (@missfrozen_bot, TGCloud app8888370613), ported from
+Pet system for MissFrozen (@Konohalife_bot, TGCloud app9091472088), ported from
 the Aww `pet.py` / `map.py` reference and rebuilt around the **persistent
 session** model: Play 30 min, Train 2 h, Rest 30 min. There are no in-memory
 timers and no cron — every session is a row with `started_at` / `ends_at` and is

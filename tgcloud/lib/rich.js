@@ -170,6 +170,6 @@ export function groupOnlyContent(cmd) {
     P(cmd === 'mission' ? '𝐆𝐑𝐎𝐔𝐏 𝐂𝐎𝐌𝐌𝐀𝐍𝐃 🏘️' : '𝐆𝐑𝐎𝐔𝐏 𝐂𝐎𝐌𝐌𝐀𝐍𝐃'),
     P(cmd === 'mission' ? '⚠️ /mission <shinobi name> ᴡᴏʀᴋꜱ ɪɴ ɢʀᴏᴜᴘꜱ ᴏɴʟʏ.' : '/patrol ᴡᴏʀᴋꜱ ɪɴ ɢʀᴏᴜᴘꜱ ᴏɴʟʏ.'),
     P(cmd === 'mission' ? '» ᴜꜱᴇ ɪᴛ ɪɴ ᴀ ɢʀᴏᴜᴘ ᴡʜᴇʀᴇ ɪ ᴀᴍ ᴀ ᴍᴇᴍʙᴇʀ! ❄️' : '» ᴜꜱᴇ ɪᴛ ɪɴ ᴀ ɢʀᴏᴜᴘ ᴡʜᴇʀᴇ ɪ ᴀᴍ ᴀ ᴍᴇᴍʙᴇʀ..'),
-    row(btn('Add to grp', { url: 'tg://resolve?domain=missfrozen_bot&startgroup=true', style: 'danger' })),
+    row(btn('Add to grp', { url: 'tg://resolve?domain=Konohalife_bot&startgroup=true', style: 'danger' })),
   ];
 }

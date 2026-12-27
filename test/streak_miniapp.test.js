@@ -172,7 +172,7 @@ test('footer keeps the creator credit, snowflake emoji and bot sync line', () =>
   const profile = read('web', 'profile.html');
   assert.match(profile, /class="app-footer"/);
   assert.match(profile, /credit-snowflake[^>]*>❄️</);
-  assert.match(profile, /MINI APP V2\.0 · SYNCED WITH @MISSFROZEN_BOT/);
+  assert.match(profile, /MINI APP V2\.0 · SYNCED WITH @KONOHALIFE_BOT/);
   const css = read('web', 'css', 'app.css');
   assert.match(css, /--nav-h/, 'shell reserves the nav height');
   assert.match(css, /padding: 14px 14px calc\(var\(--nav-h\) \+ 46px \+ env\(safe-area-inset-bottom\)\)/,

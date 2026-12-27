@@ -1,7 +1,7 @@
 import { table, integer, text, uniqueIndex, index, sql } from 'sdk/db';
 
 
-// MissFrozen (Gaming) database schema — app8888370613
+// MissFrozen (Gaming) database schema — app9091472088
 // Fresh-database schema: only tables this bot uses. Apply with `npx tgcloud migrate`
 // on THIS app's own database. No cross-bot tables.
 

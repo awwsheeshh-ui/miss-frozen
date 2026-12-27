@@ -4,9 +4,10 @@ Independent Telegram **gaming** bot split out of Frozen Blooded.
 
 | | |
 |---|---|
-| Bot | [@missfrozen_bot](https://t.me/missfrozen_bot) |
-| TGCloud app | `app8888370613` |
-| Mini App | https://app8888370613.tgcloud.ai/ |
+| Bot | [@Konohalife_bot](https://t.me/Konohalife_bot) (display name **GRACE**) |
+| Owner ID | `9169241929` |
+| TGCloud app | `app9091472088` |
+| Mini App | https://app9091472088.tgcloud.ai/ |
 | CI secret | `TGCLOUD_TOKEN_MISSFROZEN` (issued for **this app only**) |
 
 Gaming features only: `/games` `/xoxo` `/rps` (+ cancels/stats), `/map`
@@ -30,29 +31,29 @@ existing economy-command lock applies unchanged.
 ```bash
 npm ci
 npm run validate          # syntax + imports + snapshot + tests
-npx tgcloud login         # link THIS folder to app8888370613 / @missfrozen_bot
+npx tgcloud login         # link THIS folder to app9091472088 / @Konohalife_bot
 npx tgcloud status        # confirm the target app before doing anything else
-npx tgcloud migrate       # create this bot's own tables (fresh DB of app8888370613)
 npx tgcloud push          # deploy code + Mini App (web/)
+npx tgcloud migrate --safe # create this bot's own tables (push never applies DB changes)
 ```
 
-⚠️ `migrate` and `push` act on the **live app your token points at**. The
-combined Frozen Blooded bot previously ran on this app — deploying this
-gaming-only build replaces its **code** (deploy never deletes database rows;
-`migrate` only applies this schema). Confirm you really want the cutover, and
-never use the ExFrozen token here.
+⚠️ `push` and `migrate` act on the **live app your token points at**. This
+build targets only `app9091472088`; never use a token issued for another app
+here. The CI workflow runs `push` and then `migrate --safe` automatically on
+every push to `main`.
 
 ## Manual checks before first deploy
 
-1. **BotFather** — bot username is `@missfrozen_bot`; Mini App / menu-button URL
-   (if set) is `https://app8888370613.tgcloud.ai/`.
+1. **BotFather** — bot username is `@Konohalife_bot` and display name is
+   `GRACE`; Mini App / menu-button URL (if set) is
+   `https://app9091472088.tgcloud.ai/`.
 2. **GitHub secret** — `TGCLOUD_TOKEN_MISSFROZEN` contains a token issued for
-   `app8888370613` only. The workflow refuses tokens embedding a different app id.
+   `app9091472088` only. The workflow refuses tokens embedding a different app id.
 3. **Support inbox** — `tgcloud/lib/topic_config.js` still points at the shared
    support supergroup/topic used by Frozen Blooded. Change it if MissFrozen
    needs its own support group.
 4. **Map media** — map photos are cached from the storage channel referenced in
-   `tgcloud/lib/map/*`; keep @missfrozen_bot in that channel.
+   `tgcloud/lib/map/*`; keep @Konohalife_bot in that channel.
 
 ## Economy
 
