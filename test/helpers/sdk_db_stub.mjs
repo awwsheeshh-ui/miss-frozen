@@ -231,3 +231,33 @@ database.exec(`
     cooldown_sec INTEGER NOT NULL DEFAULT 0
   );
 `);
+
+// Game lobby tables: same columns the lobby code reads and writes (see
+// tgcloud/schema.js). Idempotent, so every test process gets them once.
+database.exec(`
+  CREATE TABLE IF NOT EXISTS game_lobbies (
+    id INTEGER PRIMARY KEY, chat_id INTEGER, message_id INTEGER, creator_id INTEGER,
+    player_x_id INTEGER, player_o_id INTEGER, player_x_username TEXT, player_x_first_name TEXT,
+    player_o_username TEXT, player_o_first_name TEXT, status TEXT, stake INTEGER DEFAULT 0,
+    pot INTEGER DEFAULT 0, board TEXT DEFAULT '[]', current_turn TEXT,
+    created_at INTEGER DEFAULT 0, updated_at INTEGER DEFAULT 0, turn_started_at INTEGER,
+    winner_id INTEGER, result TEXT, stakes_reserved INTEGER DEFAULT 0, kind TEXT DEFAULT 'open',
+    game_type TEXT DEFAULT 'xoxo', game_state TEXT DEFAULT '{}'
+  );
+  CREATE TABLE IF NOT EXISTS game_active_players (user_id INTEGER NOT NULL, lobby_id INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS game_tx (key TEXT PRIMARY KEY, created_at INTEGER NOT NULL DEFAULT 0);
+  CREATE TABLE IF NOT EXISTS game_matches (
+    lobby_id INTEGER PRIMARY KEY, chat_id INTEGER, player_x_id INTEGER, player_o_id INTEGER,
+    stake INTEGER, pot INTEGER, result TEXT, winner_id INTEGER, finished_at INTEGER, game_type TEXT
+  );
+  CREATE TABLE IF NOT EXISTS rps_stats (
+    user_id INTEGER PRIMARY KEY, games INTEGER DEFAULT 0, wins INTEGER DEFAULT 0, losses INTEGER DEFAULT 0,
+    draws INTEGER DEFAULT 0, coins_won INTEGER DEFAULT 0, coins_lost INTEGER DEFAULT 0,
+    streak INTEGER DEFAULT 0, best_streak INTEGER DEFAULT 0
+  );
+  CREATE TABLE IF NOT EXISTS xoxo_stats (
+    user_id INTEGER PRIMARY KEY, games INTEGER DEFAULT 0, wins INTEGER DEFAULT 0, losses INTEGER DEFAULT 0,
+    draws INTEGER DEFAULT 0, coins_won INTEGER DEFAULT 0, coins_lost INTEGER DEFAULT 0,
+    streak INTEGER DEFAULT 0, best_streak INTEGER DEFAULT 0
+  );
+`);

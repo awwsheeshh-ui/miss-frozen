@@ -15,8 +15,40 @@ import { db } from 'sdk';
 import { sql } from 'sdk/db';
 import { unixNow, TASK_HORIZON_SEC, assertUnixSeconds } from './time.js';
 import { bbqCompletionAt } from '../map/bbq_schedule.js';
+import { LOBBY_IDLE_SEC } from '../games/constants.js';
 
 const bbqDueAt = (lastRecoveryAt, chakra) => bbqCompletionAt(Number(lastRecoveryAt), chakra);
+
+const IDLE_LOBBY_STATUSES = ['stake_select', 'custom_stake', 'challenge_pending', 'waiting'];
+
+/** Jobs that a lobby row needs right now (idle expiry, XOXO turn, RPS round). */
+export function lobbyJobsFor(r) {
+  const out = [];
+  if (IDLE_LOBBY_STATUSES.includes(r.status)) {
+    out.push({
+      key: lobbyIdleKey(r.id), type: 'lobbyidle', dueAt: Number(r.updated_at) + LOBBY_IDLE_SEC,
+      userId: r.player_x_id ?? null, chatId: r.chat_id, payload: { lobbyId: Number(r.id) },
+    });
+    return out;
+  }
+  if (r.status !== 'playing' || !r.turn_started_at) return out;
+  const turnStartedAt = Number(r.turn_started_at);
+  if ((r.game_type || 'xoxo') === 'xoxo') {
+    out.push({
+      key: xoxoKey(r.id, turnStartedAt), type: 'xoxo', dueAt: turnStartedAt + XOXO_TURN_SEC,
+      chatId: r.chat_id, payload: { lobbyId: Number(r.id), turnStartedAt },
+    });
+  } else {
+    let phase = 'choosing';
+    try { phase = JSON.parse(r.game_state || '{}').phase || 'choosing'; } catch (_) {}
+    if (phase !== 'choosing' && phase !== 'revealed') return out;
+    out.push({
+      key: rpsKey(r.id, phase, turnStartedAt), type: 'rps', dueAt: turnStartedAt + XOXO_TURN_SEC,
+      chatId: r.chat_id, payload: { lobbyId: Number(r.id), phase, turnStartedAt },
+    });
+  }
+  return out;
+}
 
 /** Must equal PROTECTION_REMINDER_WINDOW_SEC in rpg/protect_reminder.js. */
 export const PROTECTION_LEAD_SEC = 3 * 3600;
@@ -34,6 +66,8 @@ export const TASK_FOR_TYPE = Object.freeze({
   xoxo: 'expireXoxoTurn',
   broadcast: 'runBroadcast',
   bbq: 'completeBbqRecovery',
+  rps: 'expireRpsRound',
+  lobbyidle: 'expireLobbyIdle',
 });
 
 export const activityKey = (telegramId, shinobi, startedAt) => `activity:${telegramId}:${shinobi}:${startedAt}`;
@@ -43,6 +77,8 @@ export const tsunadeKey = (telegramId, startedAt) => `tsunade:${telegramId}:${st
 export const petKey = (telegramId, petId, startedAt) => `pet:${telegramId}:${petId}:${startedAt}`;
 export const bbqKey = (telegramId, shinobi, startedAt) => `bbq:${telegramId}:${shinobi}:${startedAt}`;
 export const broadcastKey = (userId, stampMs) => `broadcast:${userId}:${stampMs}`;
+export const rpsKey = (lobbyId, phase, turnStartedAt) => `rps:${lobbyId}:${phase}:${turnStartedAt}`;
+export const lobbyIdleKey = (lobbyId) => `lobbyidle:${lobbyId}`;
 export const xoxoKey = (lobbyId, turnStartedAt) => `xoxo:${lobbyId}:${turnStartedAt}`;
 
 /** The moment a protection reminder should fire for a shield ending at `until`. */
@@ -142,6 +178,15 @@ export async function backfillDomainJobs(now = unixNow()) {
       payload: { telegramId: r.telegram_id, shinobi: r.shinobi, startedAt: r.bbq_start },
     };
   }).filter((j) => j.dueAt <= horizon));
+
+  // Game lobbies: idle expiry for unstarted lobbies, turn/round timers for live matches.
+  const lobbies = await db.all(sql`
+    SELECT id, status, game_type, game_state, turn_started_at, updated_at, chat_id, player_x_id, player_o_id
+    FROM game_lobbies
+    WHERE status IN ('stake_select', 'custom_stake', 'challenge_pending', 'waiting', 'playing')
+    LIMIT 50
+  `);
+  await add((lobbies || []).flatMap((r) => lobbyJobsFor(r)).filter((j) => j.dueAt <= horizon));
 
   const pets = await db.all(sql`
     SELECT telegram_id, pet_id, activity_type, started_at, ends_at FROM pet_activity
