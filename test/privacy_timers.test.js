@@ -65,9 +65,12 @@ test('the protection reminder is one DM per window, 2–3h before expiry', () =>
   assert.match(source, /ꜱᴛᴀʏ ᴀʟᴇʀᴛ!/);
   assert.match(source, /protect_reminder:\$\{id\}:\$\{until\}/);
 
-  // Wired into the per-message sweep and the economy path.
-  assert.match(read('tgcloud/handlers/message.js'), /sweepProtectionReminders\(\)/);
-  assert.match(read('tgcloud/lib/economy_handler.js'), /sweepProtectionReminders\(\)/);
+  // Delivered by the native `protect` job; never on the message path. The
+  // recovery task keeps a once()-guarded safety sweep for shield reminders.
+  assert.doesNotMatch(read('tgcloud/handlers/message.js'), /sweepProtectionReminders/);
+  assert.doesNotMatch(read('tgcloud/lib/economy_handler.js'), /sweepProtectionReminders/);
+  assert.match(read('tgcloud/tasks/recoverScheduledJobs.js'), /sweepProtectionReminders\(\)/);
+  assert.match(read('tgcloud/tasks/sendProtectionReminder.js'), /workProtectionReminder/);
 });
 
 test('reminder sweep: window, countdown and idempotency against real SQLite', () => {

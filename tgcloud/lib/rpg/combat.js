@@ -24,30 +24,11 @@ import {
 } from './levels.js';
 import { petRewardBonus } from '../pet/store.js';
 import { notifyDailyProgress } from '../daily.js';
+import { scheduleJob } from '../scheduling/jobs.js';
+import { cloneKey } from '../scheduling/sources.js';
+import { unixNow } from '../scheduling/time.js';
 
 const now = () => Math.floor(Date.now() / 1000);
-
-/** Delay helper — setTimeout is missing in some cloud runtimes. */
-let _sleepFn = null;
-async function getSleep() {
-  if (_sleepFn) return _sleepFn;
-  try {
-    const { setTimeout: st } = await import('node:timers/promises');
-    if (typeof st === 'function') {
-      _sleepFn = (ms) => st(ms);
-      return _sleepFn;
-    }
-  } catch (_) {}
-  try {
-    if (typeof globalThis !== 'undefined' && typeof globalThis.setTimeout === 'function') {
-      _sleepFn = (ms) => new Promise((r) => globalThis.setTimeout(r, ms));
-      return _sleepFn;
-    }
-  } catch (_) {}
-  // Last resort: no delay (countdown edits skipped; expires_at still resolves via sweep)
-  _sleepFn = async () => {};
-  return _sleepFn;
-}
 
 function topicOf(message) {
   return message && message.message_thread_id
@@ -290,7 +271,7 @@ async function editResult(chatId, messageId, text) {
  * Resolve one pending clone row: on timeout the kill lands and the warning
  * message is edited into the actual result.
  */
-async function resolveCloneTimeout(row) {
+export async function resolveCloneTimeout(row) {
   const won = await db.run(sql`
     UPDATE clone_pending SET status = 'timeout'
     WHERE id = ${row.id} AND status = 'pending'
@@ -317,6 +298,23 @@ async function resolveCloneTimeout(row) {
     } catch (_) {}
     await dmKilled(targetUser, attackerUser, title);
   }
+}
+
+/**
+ * Work for one `clone` job. The window must still be pending with the same
+ * expiry (a newer arming is a different key); otherwise it is stale. Resolution
+ * is guarded by the status flip inside resolveCloneTimeout, so a button press
+ * and this task can both arrive and only one resolves.
+ */
+export async function workClone(job) {
+  const row = await db.get(sql`
+    SELECT id, attacker_id, target_id, target_shinobi, chat_id, message_id, window_sec, expires_at
+    FROM clone_pending WHERE id = ${job.payload.cloneId} AND status = 'pending' AND expires_at = ${job.payload.expiresAt}
+  `);
+  if (!row) return { stale: true };
+  if (Number(row.expires_at) > unixNow()) return { reschedule: Number(row.expires_at) };
+  await resolveCloneTimeout(row);
+  return {};
 }
 
 /** Lazily resolve expired clone windows (called on interactions). */
@@ -428,30 +426,16 @@ export async function handleKill(message) {
       SET status = 'pending', message_id = ${messageId}, expires_at = ${armedAt + windowSec}, window_sec = ${windowSec}
       WHERE id = ${pendingId} AND status = 'arming'
     `);
+    // Native backstop: resolve the window even if nothing else touches it.
+    await scheduleJob({
+      key: cloneKey(pendingId, armedAt + windowSec),
+      type: 'clone',
+      dueAt: armedAt + windowSec,
+      userId: user.id,
+      chatId: message.chat.id,
+      payload: { cloneId: pendingId, expiresAt: armedAt + windowSec },
+    });
 
-    // Live countdown 5 -> 4 -> 3 -> 2 -> 1 -> 0
-    // Prefer node:timers/promises (setTimeout may be missing in some runtimes).
-    const sleep = await getSleep();
-    for (let s = windowSec - 1; s >= 0; s--) {
-      await sleep(1000);
-      const cur = await db.get(sql`SELECT status FROM clone_pending WHERE id = ${pendingId}`);
-      if (!cur || cur.status !== 'pending') break;
-      if (s > 0) {
-        const blocks = cloneBlocks({ id: pendingId, chatId: message.chat.id }, target, user.first_name || 'Shinobi', s);
-        try {
-          await api.editMessageText({
-            chat_id: message.chat.id,
-            message_id: messageId,
-            rich_message: { blocks, skip_entity_detection: true },
-          });
-        } catch (_) {}
-      } else {
-        const rRow = await db.get(sql`SELECT * FROM clone_pending WHERE id = ${pendingId}`);
-        if (rRow && rRow.status === 'pending') {
-          await resolveCloneTimeout(rRow);
-        }
-      }
-    }
     return true;
   }
 

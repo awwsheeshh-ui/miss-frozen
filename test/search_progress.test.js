@@ -31,7 +31,7 @@ test('/search_tsuna sends the blocks and keeps a classic fallback', () => {
   assert.match(branch, /sendRich\(message\.chat\.id, \{/, 'rich message first');
   assert.match(branch, /rich_message: \{ blocks: out\.blocks, skip_entity_detection: false \}/);
   assert.match(branch, /text: style\(out\.text \|\| ''\)/, 'classic fallback keeps the same words');
-  assert.match(handler, /import \{ send, sendRich, sweepMessages, trackUser \} from '\.\/chat\.js';/);
+  assert.match(handler, /import \{ send, sendRich, trackUser \} from '\.\/chat\.js';/);
 });
 
 test('search progress card end to end (divider, quote, bold timer)', () => {

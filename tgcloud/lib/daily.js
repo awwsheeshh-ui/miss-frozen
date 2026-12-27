@@ -232,3 +232,18 @@ export function dailyMissionBody(user, mission) {
     + `<p>⌛ ᴇxᴘɪʀᴇꜱ: ${expires}</p>`;
 }
 
+
+/**
+ * Native IST-midnight rollover: assignments from earlier IST cycles expire.
+ * Keyed by the database cycle_date (IST day), never by UTC midnight.
+ * Idempotent: a second run finds nothing left to expire.
+ */
+export async function expireOldDailyMissions(nowMs = Date.now()) {
+  await ensurePetSchema();
+  const cycle = dailyCycleDate(nowMs);
+  const r = await db.run(sql`
+    UPDATE daily_missions SET status = 'expired'
+    WHERE cycle_date < ${cycle} AND status = 'assigned'
+  `);
+  return r.rowsAffected || 0;
+}

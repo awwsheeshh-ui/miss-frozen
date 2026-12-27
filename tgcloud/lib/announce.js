@@ -8,6 +8,8 @@ import {
 } from '../schema.js';
 import { OWNER_ID } from './config.js';
 import { commandIsForMe } from './groupadmin.js';
+import { scheduleJob, persistPayload, classifyError, TemporaryFailure } from './scheduling/jobs.js';
+import { broadcastKey } from './scheduling/sources.js';
 
 const bold = (t) => ({ type: 'bold', text: t });
 const para = (...t) => ({ type: 'paragraph', text: t.length === 1 ? t[0] : t });
@@ -357,80 +359,113 @@ export async function handleAnnounceCallback(cq) {
       }
     }
 
-    let okGroups = 0, failGroups = 0, okDms = 0, failDms = 0, pinned = 0, pinFail = 0;
-    const errors = [];
-
-    for (const dest of dests) {
-      let lastId = null;
-      let destOk = true;
-      for (const it of items) {
-        try {
-          const r = await api.copyMessage({
-            chat_id: dest.chatId,
-            from_chat_id: uid,
-            message_id: it.dmMessageId,
-          });
-          const mid = r?.message_id ?? r;
-          lastId = mid;
-          // Track announced messages only for groups (reply bridge)
-          if (dest.kind === 'group' && mid) {
-            try {
-              await db.insert(AM).values({
-                chatId: dest.chatId,
-                messageId: mid,
-                announcerId: uid,
-                sourceDmMsgId: it.dmMessageId,
-                createdAt: nowSec(),
-              }).run();
-            } catch (_) {}
-          }
-        } catch (e) {
-          destOk = false;
-          errors.push(`${dest.title}: ${e.description || e.message}`);
-        }
-      }
-      if (dest.kind === 'group') {
-        if (destOk) okGroups++; else failGroups++;
-        if (doPin && lastId && destOk) {
-          try {
-            await api.pinChatMessage({ chat_id: dest.chatId, message_id: lastId });
-            pinned++;
-          } catch (e) {
-            pinFail++;
-            errors.push(`pin ${dest.title}: ${e.description || e.message}`);
-          }
-        }
-      } else {
-        if (destOk) okDms++; else failDms++;
-      }
-    }
-
+    // Sending runs as a native `broadcast` job: it survives the callback
+    // timing out, resumes after flood-control waits, and reports at the end.
+    await scheduleJob({
+      key: broadcastKey(uid, Date.now()),
+      type: 'broadcast',
+      dueAt: nowSec(),
+      userId: uid,
+      payload: {
+        uid,
+        doPin,
+        mode: s.mode,
+        items: items.map((it) => ({ dmMessageId: it.dmMessageId })),
+        dests: dests.map((d) => [d.chatId, d.kind, d.title]),
+        notify: { chatId: msg?.chat?.id ?? uid, messageId: msg?.message_id ?? null },
+        di: 0, ii: 0, lastId: null, destOk: true, pinDone: false,
+        okGroups: 0, failGroups: 0, okDms: 0, failDms: 0, pinned: 0, pinFail: 0, errors: [],
+      },
+    });
     await clearSession(uid);
-
-    const report = [
-      head('✅ ANNOUNCE REPORT'),
-      para('Messages: ', bold(String(items.length))),
-      para('Groups sent: ', bold(String(okGroups)), failGroups ? ` · failed ${failGroups}` : ''),
-      ...(s.mode === 'owner' ? [para('DMs sent: ', bold(String(okDms)), failDms ? ` · failed ${failDms}` : '')] : []),
-      ...(doPin ? [para('Pinned: ', bold(String(pinned)), pinFail ? ` · pin fail ${pinFail}` : '')] : []),
-      ...(errors.length ? [para('⚠️ ', errors.slice(0, 5).join(' · '))] : []),
-    ];
-
-    if (msg) {
-      try {
-        await api.editMessageText({
-          chat_id: msg.chat.id, message_id: msg.message_id,
-          rich_message: rich(report),
-        });
-      } catch (_) {
-        await say(uid, report, 'Announce done.');
-      }
-    } else {
-      await say(uid, report, 'Announce done.');
-    }
     return true;
   }
 
   await alert('Unknown action.');
   return true;
+}
+
+/**
+ * Work for one `broadcast` job. Copies one message per step, persisting the
+ * cursor after every copy, so a retry resumes after the last message that went
+ * out. Flood control (429) and transport errors wait via TemporaryFailure;
+ * permanent per-destination errors are counted and the broadcast moves on.
+ * Yields every BROADCAST_STEP copies so one run stays short.
+ */
+export const BROADCAST_STEP = 25;
+
+export async function workBroadcast(job) {
+  const p = job.payload;
+  p.errors = p.errors || [];
+  let steps = 0;
+  while (p.di < p.dests.length) {
+    const [chatId, kind, title] = p.dests[p.di];
+    if (p.ii < p.items.length) {
+      if (steps >= BROADCAST_STEP) {
+        await persistPayload(job);
+        return { reschedule: nowSec() + 1 };
+      }
+      steps += 1;
+      try {
+        const r = await api.copyMessage({ chat_id: chatId, from_chat_id: p.uid, message_id: p.items[p.ii].dmMessageId });
+        const mid = r?.message_id ?? r;
+        p.lastId = mid;
+        if (kind === 'group' && mid) {
+          try {
+            await db.insert(AM).values({
+              chatId, messageId: mid, announcerId: p.uid,
+              sourceDmMsgId: p.items[p.ii].dmMessageId, createdAt: nowSec(),
+            }).run();
+          } catch (_) {}
+        }
+      } catch (e) {
+        if (classifyError(e).retry) {
+          await persistPayload(job);
+          throw new TemporaryFailure(e);
+        }
+        p.destOk = false;
+        p.errors.push(`${title}: ${e.description || e.message}`);
+      }
+      p.ii += 1;
+      await persistPayload(job);
+      continue;
+    }
+    // Destination finished: optional pin (groups), then count it once.
+    if (kind === 'group' && p.doPin && p.lastId && p.destOk && !p.pinDone) {
+      try {
+        await api.pinChatMessage({ chat_id: chatId, message_id: p.lastId });
+        p.pinned += 1;
+      } catch (e) {
+        if (classifyError(e).retry) {
+          await persistPayload(job);
+          throw new TemporaryFailure(e);
+        }
+        p.pinFail += 1;
+        p.errors.push(`pin ${title}: ${e.description || e.message}`);
+      }
+      p.pinDone = true;
+    }
+    if (kind === 'group') { if (p.destOk) p.okGroups += 1; else p.failGroups += 1; }
+    else if (p.destOk) p.okDms += 1; else p.failDms += 1;
+    p.di += 1; p.ii = 0; p.lastId = null; p.destOk = true; p.pinDone = false;
+    await persistPayload(job);
+  }
+
+  const report = [
+    head('✅ ANNOUNCE REPORT'),
+    para('Messages: ', bold(String(p.items.length))),
+    para('Groups sent: ', bold(String(p.okGroups)), p.failGroups ? ` · failed ${p.failGroups}` : ''),
+    ...(p.mode === 'owner' ? [para('DMs sent: ', bold(String(p.okDms)), p.failDms ? ` · failed ${p.failDms}` : '')] : []),
+    ...(p.doPin ? [para('Pinned: ', bold(String(p.pinned)), p.pinFail ? ` · pin fail ${p.pinFail}` : '')] : []),
+    ...(p.errors.length ? [para('⚠️ ', p.errors.slice(0, 5).join(' · '))] : []),
+  ];
+  const n = p.notify || {};
+  if (n.messageId) {
+    try {
+      await api.editMessageText({ chat_id: n.chatId, message_id: n.messageId, rich_message: rich(report) });
+      return {};
+    } catch (_) { /* fall through to a fresh message */ }
+  }
+  await say(p.uid, report, 'Announce done.');
+  return {};
 }
