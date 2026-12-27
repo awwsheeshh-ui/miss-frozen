@@ -81,9 +81,10 @@ test('the retired map pet menu is gone; every pet entry opens the /pet card', ()
   assert.match(menuBranch, /await showPetCard\(/);
   assert.doesNotMatch(menuBranch, /petStore|Pet Store/);
   // Every pet completion DM opens the latest card (`pet_me`), not the old menu.
-  const economy = read('tgcloud/lib/economy_handler.js');
-  assert.match(economy, /`pet_me:\$\{r\.id\}`/);
-  assert.doesNotMatch(economy, /map_pet_menu/);
+  // Completion keyboards are built in the native activity outbox.
+  const activities = read('tgcloud/lib/activities.js');
+  assert.match(activities, /`pet_me:\$\{r\.id\}`/);
+  assert.doesNotMatch(activities, /map_pet_menu/);
 });
 
 test('map buttons all carry an emoji', () => {

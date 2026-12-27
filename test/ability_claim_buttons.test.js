@@ -54,11 +54,12 @@ test('the daily claim reminder is one group message per IST day', () => {
   assert.match(source, /❄️ \$\{who\}\\n\\n🎁 ᴄʟᴀɪᴍ ʏᴏᴜʀ ᴅᴀɪʟʏ ʀᴇᴡᴀʀᴅ ɴᴏᴡ! 👀/);
   // The button is shared with /claim so the two can never drift.
   const handler = read('tgcloud/lib/economy_handler.js');
-  assert.match(handler, /import \{ sweepClaimReminders, CLAIM_GROUP_BUTTON \} from '\.\/claim_reminder\.js';/);
-  assert.match(handler, /reply_markup: \{ inline_keyboard: \[\[\{ \.\.\.CLAIM_GROUP_BUTTON \}\]\] \}/);
-  // Wired into the per-message sweep that runs for every incoming message.
-  assert.match(handler, /try \{ await announceDone\(message\.chat, claimingNow\); \}/);
-  assert.match(handler, /sweepClaimReminders\(chat, undefined, \{ skip: skipClaimIds \}\)/);
+  assert.match(read('tgcloud/lib/claim_reminder.js'), /export const CLAIM_GROUP_BUTTON/);
+  // The group reminder is sent by the native 10:00 IST schedule, not per message.
+  const task = read('tgcloud/tasks/sendClaimReminders.js');
+  assert.match(task, /sweepClaimReminders\(\{ id: Number\(g\.id\), type: 'supergroup' \}\)/);
+  assert.doesNotMatch(handler, /sweepClaimReminders|announceDone/);
+  assert.match(read('tgcloud.jsonc'), /"claim_reminders": \{ "task": "sendClaimReminders", "cron": "30 4 \* \* \*" \}/);
 });
 
 test('claim reminder sweep against real SQLite', () => {

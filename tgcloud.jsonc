@@ -24,6 +24,8 @@
   // task also re-derives due duties from the domain tables.
   "schedules": {
     "recover_scheduled_jobs": { "task": "recoverScheduledJobs", "cron": "*/5 * * * *" },
-    "message_cleanup": { "task": "processMessageCleanup", "cron": "* * * * *" }
+    "message_cleanup": { "task": "processMessageCleanup", "cron": "* * * * *" },
+    "daily_cycle_rollover": { "task": "rolloverDailyCycle", "cron": "30 18 * * *" },
+    "claim_reminders": { "task": "sendClaimReminders", "cron": "30 4 * * *" }
   }
 }

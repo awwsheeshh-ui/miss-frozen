@@ -121,5 +121,3 @@ export async function processMessageCleanup(limit = 25) {
   return report;
 }
 
-/** Back-compat name; no longer called per incoming message. */
-export const sweepMessages = processMessageCleanup;

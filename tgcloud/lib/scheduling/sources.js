@@ -14,6 +14,9 @@
 import { db } from 'sdk';
 import { sql } from 'sdk/db';
 import { unixNow, TASK_HORIZON_SEC, assertUnixSeconds } from './time.js';
+import { bbqCompletionAt } from '../map/bbq_schedule.js';
+
+const bbqDueAt = (lastRecoveryAt, chakra) => bbqCompletionAt(Number(lastRecoveryAt), chakra);
 
 /** Must equal PROTECTION_REMINDER_WINDOW_SEC in rpg/protect_reminder.js. */
 export const PROTECTION_LEAD_SEC = 3 * 3600;
@@ -29,6 +32,8 @@ export const TASK_FOR_TYPE = Object.freeze({
   tsunade: 'completeTsunadeSearch',
   pet: 'completePetActivity',
   xoxo: 'expireXoxoTurn',
+  broadcast: 'runBroadcast',
+  bbq: 'completeBbqRecovery',
 });
 
 export const activityKey = (telegramId, shinobi, startedAt) => `activity:${telegramId}:${shinobi}:${startedAt}`;
@@ -36,6 +41,8 @@ export const cloneKey = (pendingId, expiresAt) => `clone:${pendingId}:${expiresA
 export const protectKey = (telegramId, until) => `protect:${telegramId}:${until}`;
 export const tsunadeKey = (telegramId, startedAt) => `tsunade:${telegramId}:${startedAt}`;
 export const petKey = (telegramId, petId, startedAt) => `pet:${telegramId}:${petId}:${startedAt}`;
+export const bbqKey = (telegramId, shinobi, startedAt) => `bbq:${telegramId}:${shinobi}:${startedAt}`;
+export const broadcastKey = (userId, stampMs) => `broadcast:${userId}:${stampMs}`;
 export const xoxoKey = (lobbyId, turnStartedAt) => `xoxo:${lobbyId}:${turnStartedAt}`;
 
 /** The moment a protection reminder should fire for a shield ending at `until`. */
@@ -120,6 +127,21 @@ export async function backfillDomainJobs(now = unixNow()) {
     type: 'tsunade', dueAt: r.ends_at, userId: r.telegram_id,
     payload: { telegramId: r.telegram_id, startedAt: r.started_at, endsAt: r.ends_at },
   })));
+
+  const bbq = await db.all(sql`
+    SELECT b.telegram_id, b.shinobi, b.bbq_start, b.last_recovery_at,
+      COALESCE((SELECT i.qty FROM inventory i WHERE i.telegram_id = b.telegram_id AND i.item_name = 'Chakra'), 0) AS chakra
+    FROM bbq_sessions b
+    LIMIT 25
+  `);
+  await add((bbq || []).map((r) => {
+    const chakra = Number(r.chakra || 0);
+    return {
+      key: bbqKey(r.telegram_id, r.shinobi, r.bbq_start), type: 'bbq',
+      dueAt: bbqDueAt(r.last_recovery_at, chakra), userId: r.telegram_id,
+      payload: { telegramId: r.telegram_id, shinobi: r.shinobi, startedAt: r.bbq_start },
+    };
+  }).filter((j) => j.dueAt <= horizon));
 
   const pets = await db.all(sql`
     SELECT telegram_id, pet_id, activity_type, started_at, ends_at FROM pet_activity

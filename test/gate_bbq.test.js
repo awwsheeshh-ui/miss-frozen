@@ -56,9 +56,10 @@ test('the return card claims through one button instead of a text hint', () => {
   const economy = read('tgcloud/lib/economy_handler.js');
   const activities = read('tgcloud/lib/activities.js');
 
-  // Group card button: "claim 🍥 reward" → Hokage Office.
-  assert.match(economy, /text: r\.kind === 'pet' \? '🐾 Open Pets' : 'claim 🍥 reward'/);
-  assert.match(economy, /callback_data: r\.kind === 'pet' \? `pet_me:\$\{r\.id\}` : `map_loc_hokage:\$\{r\.id\}`/);
+  // Group card button: "claim 🍥 reward" → Hokage Office. It is built in the
+  // native activity outbox (activityReturnOutbox), not in the message handler.
+  assert.match(activities, /text: r\.kind === 'pet' \? '🐾 Open Pets' : 'claim 🍥 reward'/);
+  assert.match(activities, /callback_data: r\.kind === 'pet' \? `pet_me:\$\{r\.id\}` : `map_loc_hokage:\$\{r\.id\}`/);
   // The same button comes with a settled /patrol or /mission reply.
   assert.match(economy, /r\.settled\s*\n?\s*\? \{ inline_keyboard: \[\[\{ text: 'claim 🍥 reward', callback_data: `map_loc_hokage:\$\{user\.id\}`, style: 'success' \}\]\] \}/);
   assert.match(activities, /settled: own\.blocks\.length/);

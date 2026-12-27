@@ -399,8 +399,10 @@ export async function workActivity(job) {
   return {};
 }
 
-// Finished activities of ALL users. Called on every incoming message
-// (no scheduler), so reminders arrive when the bot is next used.
+
+// Batch settle of finished activities for ALL users. NOT on the message path:
+// completion is per-session (`activity` job). Kept as a reconcile primitive
+// that returns the messages it settled, for callers that deliver them.
 export async function sweepActivities() {
   try { await ensurePetSchema(); } catch (_) {}
   const t = now();

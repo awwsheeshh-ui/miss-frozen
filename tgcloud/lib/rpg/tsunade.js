@@ -409,23 +409,3 @@ async function sendTsunadeReport(m) {
   return send(m.chatId, { text: m.text, parse_mode: 'HTML' });
 }
 
-/** Back-compat name for on-demand resolution of every finished session. */
-export async function sweepTsunadeSearches() {
-  const t = unixNow();
-  const due = await db.all(sql`
-    SELECT telegram_id, total_searches FROM tsunade_search
-    WHERE status = 'active' AND ends_at <= ${t} LIMIT 10
-  `);
-  for (const row of due || []) {
-    try {
-      const u = await db.get(sql`SELECT first_name, username FROM users WHERE telegram_id = ${row.telegram_id}`);
-      const user = { id: row.telegram_id, first_name: u?.first_name || 'Shinobi', username: u?.username };
-      const report = await resolveSearch(row.telegram_id, { totalSearches: row.total_searches || 1 }, user);
-      if (report && !/still in progress|already been reported/.test(report)) {
-        await send(row.telegram_id, { text: style(report), parse_mode: 'HTML' });
-      }
-    } catch (e) {
-      console.error('[sweepTsunadeSearches]', e);
-    }
-  }
-}

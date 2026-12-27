@@ -664,14 +664,6 @@ export async function handleMapCommand(message) {
   );
 }
 
-export async function mapSweep(userId) {
-  if (!MAP_ENABLED) return;
-  try {
-    if (userId) await applyBbqRecovery(userId);
-  } catch (e) {
-    console.error('[mapSweep]', e);
-  }
-}
 
 function parseCb(data) {
   const parts = String(data || '').split(':');

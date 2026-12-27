@@ -99,6 +99,11 @@ export async function isAtBbq(telegramId, shinobi) {
   return !!r;
 }
 
+import { scheduleJob } from '../scheduling/jobs.js';
+import { bbqKey } from '../scheduling/sources.js';
+import { unixNow } from '../scheduling/time.js';
+import { bbqCompletionAt } from './bbq_schedule.js';
+
 export async function startBbq(telegramId, shinobi, location = 'bbq') {
   await ensureRestSchema();
   const t = now();
@@ -119,7 +124,37 @@ export async function startBbq(telegramId, shinobi, location = 'bbq') {
       last_recovery_at = excluded.last_recovery_at,
       location = excluded.location
   `);
+  // Native completion: the job frees the shinobi when chakra is full.
+  const chakra = await chakraQty(telegramId);
+  await scheduleJob({
+    key: bbqKey(telegramId, shinobi, t),
+    type: 'bbq',
+    dueAt: bbqCompletionAt(t, chakra),
+    userId: telegramId,
+    payload: { telegramId, shinobi, startedAt: t },
+  });
   return { code: 'ok' };
+}
+
+/**
+ * Work for one `bbq` job: settle recovery up to now (timestamp catch-up). A
+ * session replaced by a newer start is stale; an unfinished one reschedules.
+ */
+export async function workBbqRecovery(job) {
+  const telegramId = Number(job.payload.telegramId);
+  const shinobi = job.payload.shinobi;
+  const startedAt = Number(job.payload.startedAt);
+  const current = async () => db.get(sql`
+    SELECT bbq_start, last_recovery_at FROM bbq_sessions
+    WHERE telegram_id = ${telegramId} AND shinobi = ${shinobi}
+  `);
+  const row = await current();
+  if (!row || Number(row.bbq_start) !== startedAt) return { stale: true };
+  await applyBbqRecovery(telegramId);
+  const after = await current();
+  if (!after || Number(after.bbq_start) !== startedAt) return {};
+  const due = bbqCompletionAt(Number(after.last_recovery_at), await chakraQty(telegramId));
+  return { reschedule: Math.max(due, unixNow() + 1) };
 }
 
 export async function stopBbq(telegramId, shinobi) {

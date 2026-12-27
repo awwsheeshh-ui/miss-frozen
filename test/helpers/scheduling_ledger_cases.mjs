@@ -212,3 +212,87 @@ test('recovery enqueues due pending jobs within the horizon only', async () => {
   assert.equal(report.enqueued, 0, 'near job already queued, far job out of horizon');
   assert.equal(tasks.enqueued.length, 0);
 });
+
+// ---- broadcast, BBQ and daily rollover -------------------------------
+
+import { workBroadcast, BROADCAST_STEP } from '../../tgcloud/lib/announce.js';
+import { bbqCompletionAt } from '../../tgcloud/lib/map/bbq_schedule.js';
+import { expireOldDailyMissions } from '../../tgcloud/lib/daily.js';
+import { runJob as runLedger } from '../../tgcloud/lib/scheduling/jobs.js';
+import { api as tgApi } from 'sdk';
+
+function installApi(copyImpl) {
+  tgApi.copyMessage = copyImpl;
+  tgApi.sendRichMessage = async () => ({ message_id: 1 });
+  tgApi.pinChatMessage = async () => ({});
+}
+
+test('broadcast: flood control waits, resumes with no duplicate copies, counts permanent failures', async () => {
+  const copies = [];
+  let flood = 1;
+  installApi(async ({ chat_id, message_id }) => {
+    if (chat_id === 2 && flood > 0) {
+      flood -= 1;
+      throw Object.assign(new Error('Too Many Requests'), { code: 429, parameters: { retry_after: 30 } });
+    }
+    if (chat_id === 3) throw Object.assign(new Error('Forbidden'), { code: 403, description: 'blocked' });
+    copies.push(`${chat_id}:${message_id}`);
+    return { message_id: 900 + copies.length };
+  });
+  const key = 'broadcast:1:flood';
+  const payload = {
+    uid: 1, doPin: false, mode: 'owner',
+    items: [{ dmMessageId: 10 }, { dmMessageId: 11 }],
+    dests: [[1, 'dm', 'a'], [2, 'dm', 'b'], [3, 'dm', 'c']],
+    notify: { chatId: 1, messageId: null },
+    di: 0, ii: 0, lastId: null, destOk: true, pinDone: false,
+    okGroups: 0, failGroups: 0, okDms: 0, failDms: 0, pinned: 0, pinFail: 0, errors: [],
+  };
+  await scheduleJob({ key, type: 'broadcast', dueAt: T0, payload });
+  const first = await runLedger(key, workBroadcast);
+  assert.equal(first.status, 'retry', 'flood control is a temporary failure');
+  clock.now = (T0 + 60) * 1000;
+  const second = await runLedger(key, workBroadcast);
+  assert.equal(second.status, 'done');
+  assert.deepEqual(copies, ['1:10', '1:11', '2:10', '2:11'], 'each copy once, in order');
+  const row = await db.get(sql`SELECT status FROM scheduled_jobs WHERE job_key = ${key}`);
+  assert.equal(row.status, 'completed');
+});
+
+test('broadcast: long broadcasts yield every BROADCAST_STEP copies and finish later', async () => {
+  let copies = 0;
+  installApi(async () => { copies += 1; return { message_id: copies }; });
+  const items = Array.from({ length: BROADCAST_STEP + 5 }, (_, i) => ({ dmMessageId: i + 1 }));
+  const key = 'broadcast:1:long';
+  await scheduleJob({
+    key, type: 'broadcast', dueAt: T0, payload: {
+      uid: 1, doPin: false, mode: 'owner', items,
+      dests: [[7, 'dm', 'x']], notify: { chatId: 1, messageId: null },
+      di: 0, ii: 0, lastId: null, destOk: true, pinDone: false,
+      okGroups: 0, failGroups: 0, okDms: 0, failDms: 0, pinned: 0, pinFail: 0, errors: [],
+    },
+  });
+  const first = await runLedger(key, workBroadcast);
+  assert.equal(first.status, 'rescheduled');
+  assert.equal(copies, BROADCAST_STEP);
+  clock.now = (T0 + 5) * 1000;
+  assert.equal((await runLedger(key, workBroadcast)).status, 'done');
+  assert.equal(copies, BROADCAST_STEP + 5);
+});
+
+test('BBQ completion: the job is due on the tick where chakra reaches the cap', () => {
+  // 30-minute ticks of 20 chakra; cap 100.
+  assert.equal(bbqCompletionAt(1000, 0), 1000 + 5 * 1800);
+  assert.equal(bbqCompletionAt(1000, 90), 1000 + 1800);
+  assert.equal(bbqCompletionAt(1000, 100), 1000, 'already full: due now');
+  assert.equal(bbqCompletionAt(1000, 150), 1000, 'over cap never goes negative');
+});
+
+test('daily cycle: IST-day rollover expires earlier cycles once and is idempotent', async () => {
+  // 2026-12-27 00:30 IST (cycle 2026-12-27) = 2026-12-26 19:00 UTC.
+  const nowMs = Date.UTC(2026, 11, 26, 19, 0) ;
+  const first = await expireOldDailyMissions(nowMs);
+  const second = await expireOldDailyMissions(nowMs);
+  assert.equal(typeof first, 'number');
+  assert.equal(second, 0, 'a second run finds nothing left to expire');
+});

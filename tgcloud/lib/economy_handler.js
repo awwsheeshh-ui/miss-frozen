@@ -1,7 +1,5 @@
-import { sweepTsunadeSearches } from "./rpg/tsunade.js";
-import { sweepProtectionReminders } from "./rpg/protect_reminder.js";
 import { handleRedeemCoupon } from "./coupons.js";
-import { sweepClaimReminders, CLAIM_GROUP_BUTTON } from './claim_reminder.js';
+import { CLAIM_GROUP_BUTTON } from './claim_reminder.js';
 // Economy commands + store/level-up buttons, restored from the old handlers.
 // /start /help /claim /balance /inventory /shinobi_store /buy /mission /patrol /ability /addcoins /backup
 import { runBackup, runFullBackup } from "./backup.js";
@@ -19,7 +17,7 @@ import { purchase } from './purchase.js';
 import { ownedSet, getEquipped, setEquipped, equipShinobi, unequipShinobi, getEquippedList } from './rpg/state.js';
 import { sendInventory } from './inventory.js';
 import { addCoins, OWNER_ID } from './admin.js';
-import { runActivity, sweepActivities } from './activities.js';
+import { runActivity } from './activities.js';
 import { grantStarter, STARTER_NOTICE } from './starter.js';
 import { balanceText, trackGroup } from './balance.js';
 import { abilityText, abilityKeyboard, backKeyboard, abilityCheckKeyboard } from './ability.js';
@@ -32,10 +30,9 @@ import { sendWelcome, buildUserHelpBlocks } from './welcome_ui.js';
 import {
   handleKill, handleRob, handleProtect, handleByakugan,
   handleCloneCallback, isCloneCallback, handleByakuganCallback, isByakuganCallback,
-  sweepClones,
 } from '../lib/rpg/combat.js';
 import { handleSearchTsuna } from '../lib/rpg/tsunade.js';
-import { send, sendRich, sweepMessages, trackUser } from './chat.js';
+import { send, sendRich, trackUser } from './chat.js';
 import { groupChatLink } from './telegram_links.js';
 import { handlePetCommand } from './pet/ui.js';
 import { PETS } from './pet/defs.js';
@@ -70,47 +67,6 @@ function claimBody(r) {
   s += `\n\nStreak: ${r.streak}/7  ${bar}\nBalance: ${fmt(r.balance)} 🍥`;
   if (r.chakraFailed) s += `\n\n⚠️ Chakra couldn't be added. Contact the owner.`;
   return s;
-}
-
-// Finished missions/patrols: group reminder + short DM + claim button.
-async function announceDone(chat = null, skipClaimIds = []) {
-  try { await sweepTsunadeSearches(); } catch (e) { console.error(e); }
-  // Private "shield expires soon" DM — timers never appear in group messages.
-  try { await sweepProtectionReminders(); } catch (e) { console.error(e); }
-  // "You haven't claimed today" mention for this group (once per user per day).
-  if (chat) {
-    try { await sweepClaimReminders(chat, undefined, { skip: skipClaimIds }); } catch (e) { console.error(e); }
-  }
-  for (const r of await sweepActivities()) {
-    const who = { id: r.id, first_name: r.name };
-    const claimKb = {
-      inline_keyboard: [[{
-        // Group card: one rich button straight into the Hokage Office claim.
-        text: r.kind === 'pet' ? '🐾 Open Pets' : 'claim 🍥 reward',
-        // Pet completions open the latest /pet card (not the retired menu).
-        callback_data: r.kind === 'pet' ? `pet_me:${r.id}` : `map_loc_hokage:${r.id}`,
-        style: 'success',
-      }]],
-    };
-    if (r.chatId && r.chatId < 0) {
-      try {
-        await send(r.chatId, {
-          text: render(who, r.reminder),
-          parse_mode: 'HTML',
-          reply_markup: claimKb,
-          disable_reply_target: true,
-        });
-      } catch (e) { console.error(e); }
-    }
-    try {
-      await send(r.id, {
-        text: render(who, r.dm),
-        parse_mode: 'HTML',
-        reply_markup: claimKb,
-        disable_reply_target: true,
-      });
-    } catch (e) { /* user never started the bot in DM */ }
-  }
 }
 
 // ---- /claim · /daily ----
@@ -173,14 +129,8 @@ export async function handleEconomyCommand(message, ctx) {
     return;
   }
   // ===== end /backup =====
-  // No scheduler: cleanup, reminders and expired clone windows run on every incoming message.
-  try { await sweepMessages(); } catch (e) { console.error(e); }
-  // A member typing /claim right now gets no reminder double-tap.
-  const claimingNow = /^\/(?:claim|daily)(?:@\w+)?(?:\s|$)/i.test(String(message.text || ''))
-    ? [message.from?.id]
-    : [];
-  try { await announceDone(message.chat, claimingNow); } catch (e) { console.error(e); }
-  try { await sweepClones(); } catch (e) { console.error(e); }
+  // Cleanup, reminders and Shadow Clone / activity completion run as native
+  // scheduled tasks (see tgcloud/tasks/ and tgcloud.jsonc).
 
   const text = message.text;
   const user = message.from;
