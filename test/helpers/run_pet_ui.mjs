@@ -113,16 +113,18 @@ assert.ok(detailText.includes(style('✨ Flutter Fortune')), 'card shows the abi
 const cardSent = [];
 api.sendRichMessage = async (payload) => { sent.push(payload); cardSent.push(payload); return { message_id: 900 + cardSent.length }; };
 api.sendPhoto = async (payload) => { cardSent.push(payload); return { message_id: 900 + cardSent.length }; };
-// Storage-channel photo lookup (same path as the map artwork).
-api.forwardMessage = async () => ({
-  message_id: 4242,
-  photo: [{ file_id: 'stub-small' }, { file_id: 'stub-pet-photo' }],
-});
+// The card reads the owner /mapcache cache. Storage-channel keys are negative.
+await db.run(sql.raw(`CREATE TABLE IF NOT EXISTS map_media_cache (\n  storage_message_id INTEGER PRIMARY KEY,\n  file_id TEXT NOT NULL\n)`));
+await db.run(sql`INSERT OR REPLACE INTO map_media_cache (storage_message_id, file_id) VALUES (-5, 'stub-pet-photo')`);
+await db.run(sql`INSERT OR REPLACE INTO map_media_cache (storage_message_id, file_id) VALUES (-6, 'stub-pet-photo-2')`);
+let petCardForwards = 0;
+api.forwardMessage = async () => { petCardForwards++; return { message_id: 4242, photo: [{ file_id: 'stub-small' }] }; };
 api.deleteMessage = async () => ({});
 const cardReply = await (await import('../../tgcloud/lib/pet/ui.js')).sendPetCard(U, { id: U }, pet);
 assert.ok(cardReply.message_id >= 900);
 assert.ok(cardSent[0].rich_message.html.includes('<figure>'), 'card is sent as a photo figure');
 assert.ok(cardSent[0].rich_message.media?.[0]?.media?.media, 'card uses the cached storage file id');
+assert.equal(petCardForwards, 0, 'the pet card never forwards the photo');
 assert.ok(cardSent[0].rich_message.html.includes('tg-button-row'), 'card carries the inline rows');
 
 // ---- exhausted pet: the fixed rows stay, the status says exhausted ----

@@ -40,7 +40,7 @@ test('the Jiraiya button is a rich tg-button inside the rich photo message', () 
     'the photo is embedded in the rich message, exactly like /map');
   assert.match(source, /media: \[\{ id: PHOTO_ID, media: \{ type: 'photo', media: fileId \} \}\]/);
   assert.match(source, /api\.sendRichMessage\(/, 'sent as a rich message');
-  assert.match(source, /getMapPhotoFileId\(chatId, JIRAIYA_MEDIA_MESSAGE_ID\)/);
+  assert.match(source, /getMapPhotoFileId\(user\?\.id, JIRAIYA_MEDIA_MESSAGE_ID\)/, 'cache-only lookup');
   // Classic inline buttons remain only as a last-resort fallback.
   const richCall = source.indexOf('api.sendRichMessage');
   const photoFallback = source.indexOf('api.sendPhoto(');
