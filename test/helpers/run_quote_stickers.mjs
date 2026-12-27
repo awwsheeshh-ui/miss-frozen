@@ -183,7 +183,7 @@ api.getStickerSet = async ({ name }) => {
 let getMeError = null;
 api.getMe = async () => {
   if (getMeError) throw getMeError;
-  return { id: BOT_ID, username: 'missfrozen_bot' };
+  return { id: BOT_ID, username: 'Konohalife_bot' };
 };
 api.getChat = async ({ chat_id }) => {
   calls.chatRequests.push(chat_id);
@@ -242,16 +242,16 @@ const lastMessage = () => calls.messages.at(-1)?.text || '';
 
 // ---- 1. command parsing ---------------------------------------------------
 assert.deepEqual(parseQuoteCommand('/q'), { command: 'q', atBot: null, mode: null });
-assert.deepEqual(parseQuoteCommand('/Q@missfrozen_bot'), { command: 'q', atBot: 'missfrozen_bot', mode: null });
+assert.deepEqual(parseQuoteCommand('/Q@Konohalife_bot'), { command: 'q', atBot: 'Konohalife_bot', mode: null });
 assert.deepEqual(parseQuoteCommand('/q r'), { command: 'q', atBot: null, mode: 'reply' });
 assert.deepEqual(parseQuoteCommand('/q R'), { command: 'q', atBot: null, mode: 'reply' });
 assert.deepEqual(parseQuoteCommand('/q reply'), { command: 'q', atBot: null, mode: 'reply' });
-assert.deepEqual(parseQuoteCommand('/q@missfrozen_bot r'), { command: 'q', atBot: 'missfrozen_bot', mode: 'reply' });
+assert.deepEqual(parseQuoteCommand('/q@Konohalife_bot r'), { command: 'q', atBot: 'Konohalife_bot', mode: 'reply' });
 assert.deepEqual(parseQuoteCommand('/own extra args'), { command: 'own', atBot: null, mode: null });
 assert.equal(parseQuoteCommand('/quote'), null);
 assert.equal(parseQuoteCommand('/map'), null);
 assert.equal(parseQuoteCommand('hello'), null);
-assert.equal(addressedToUs('missfrozen_bot'), true);
+assert.equal(addressedToUs('Konohalife_bot'), true);
 assert.equal(addressedToUs('other_bot'), false);
 
 await reset();
@@ -1090,7 +1090,7 @@ assert.equal(calls.creates.length, 1, 'the first /own creates the pack');
 const created = calls.creates[0];
 assert.equal(created.user_id, 42, 'the pack belongs to the invoker');
 assert.equal(created.sticker_format, 'static');
-assert.match(created.name, /_by_missfrozen_bot$/);
+assert.match(created.name, /_by_Konohalife_bot$/);
 assert.match(lastMessage(), /created/i);
 assert.match(lastMessage(), /addstickers/);
 
@@ -1135,7 +1135,7 @@ assert.equal(calls.creates.length, 2);
 assert.notEqual(calls.creates[0].name, calls.creates[1].name);
 assert.equal(calls.creates[0].user_id, 77);
 assert.equal(calls.creates[1].user_id, 78);
-assert.match(calls.creates[0].name, /^frozen_static_77_by_missfrozen_bot$/);
+assert.match(calls.creates[0].name, /^frozen_static_77_by_Konohalife_bot$/);
 
 // ---- 12. sticker formats ---------------------------------------------
 assert.deepEqual(formatOfSticker({ file_id: 'a', is_animated: false, is_video: false }), { ok: true, format: 'static' });
@@ -1172,8 +1172,8 @@ assert.equal(await handleQuoteCommand(commandMessage({
 assert.equal(calls.creates.length, 2, 'a video sticker creates its own pack');
 assert.equal(calls.creates[1].sticker_format, 'video');
 assert.notEqual(calls.creates[0].name, calls.creates[1].name, 'distinct short names');
-assert.match(calls.creates[0].name, /^frozen_static_42_by_missfrozen_bot$/);
-assert.match(calls.creates[1].name, /^frozen_video_42_by_missfrozen_bot$/);
+assert.match(calls.creates[0].name, /^frozen_static_42_by_Konohalife_bot$/);
+assert.match(calls.creates[1].name, /^frozen_video_42_by_Konohalife_bot$/);
 assert.match(lastMessage(), /video sticker pack created/i);
 
 const bothRows = await db.all(sql`
@@ -1215,8 +1215,8 @@ assert.equal(calls.creates.length, 0);
 await reset();
 const racer = { file_id: 'RACE', file_unique_id: 'race', emoji: '🍥', type: 'regular' };
 const results = await Promise.all([
-  ownSticker({ userId: 555, displayName: 'Race', botUsername: 'missfrozen_bot', sticker: racer }),
-  ownSticker({ userId: 555, displayName: 'Race', botUsername: 'missfrozen_bot', sticker: racer }),
+  ownSticker({ userId: 555, displayName: 'Race', botUsername: 'Konohalife_bot', sticker: racer }),
+  ownSticker({ userId: 555, displayName: 'Race', botUsername: 'Konohalife_bot', sticker: racer }),
 ]);
 const raceRows = await db.all(sql`SELECT * FROM sticker_pack_sets WHERE telegram_id = 555`);
 assert.equal(raceRows.length, 1, 'a single row per user');
@@ -1228,7 +1228,7 @@ await reset();
 const timeoutError = Object.assign(new BotApiError('timeout'), { description: 'Request timeout' });
 nextCreateError = timeoutError;
 const timedOut = await ownSticker({
-  userId: 666, displayName: 'Slow', botUsername: 'missfrozen_bot',
+  userId: 666, displayName: 'Slow', botUsername: 'Konohalife_bot',
   sticker: { file_id: 'T', file_unique_id: 't', type: 'regular' },
 });
 assert.equal(timedOut.ok, false, 'an ambiguous create is not reported as success');
@@ -1239,13 +1239,13 @@ assert.equal(released, null, 'the claim is released so a retry can start over');
 // Timeout where the set *was* created remotely.
 await reset();
 nextCreateError = timeoutError;
-calls.sets[buildPackName(666, 'missfrozen_bot')] = {
-  name: buildPackName(666, 'missfrozen_bot'),
+calls.sets[buildPackName(666, 'Konohalife_bot')] = {
+  name: buildPackName(666, 'Konohalife_bot'),
   sticker_format: 'static',
   stickers: [{ file_id: 'T', file_unique_id: 'uniq-T' }],
 };
 const reconciled = await ownSticker({
-  userId: 666, displayName: 'Slow', botUsername: 'missfrozen_bot',
+  userId: 666, displayName: 'Slow', botUsername: 'Konohalife_bot',
   sticker: { file_id: 'T', file_unique_id: 't', type: 'regular' },
 });
 assert.equal(reconciled.ok, true, 'the existing remote set is adopted');
@@ -1254,12 +1254,12 @@ assert.equal(calls.creates.length, 1, 'no second set was created');
 
 // A timeout when *adding* reconciles as well.
 await reset();
-await ownSticker({ userId: 700, displayName: 'Add', botUsername: 'missfrozen_bot', sticker: { file_id: 'A1', file_unique_id: 'a1', type: 'regular' } });
-const setName = buildPackName(700, 'missfrozen_bot');
+await ownSticker({ userId: 700, displayName: 'Add', botUsername: 'Konohalife_bot', sticker: { file_id: 'A1', file_unique_id: 'a1', type: 'regular' } });
+const setName = buildPackName(700, 'Konohalife_bot');
 nextAddError = timeoutError;
 calls.sets[setName].stickers.push({ file_id: 'A2', file_unique_id: 'uniq-A2' }); // landed remotely
 const addReconciled = await ownSticker({
-  userId: 700, displayName: 'Add', botUsername: 'missfrozen_bot',
+  userId: 700, displayName: 'Add', botUsername: 'Konohalife_bot',
   sticker: { file_id: 'A2', file_unique_id: 'a2', type: 'regular' },
 });
 assert.equal(addReconciled.ok, true, 'a timed-out add that landed is reported as success');
@@ -1268,16 +1268,16 @@ assert.equal(addReconciled.count, 2);
 // ---- 15. pack limits --------------------------------------------------
 await reset();
 await ownSticker({
-  userId: 888, displayName: 'Full', botUsername: 'missfrozen_bot',
+  userId: 888, displayName: 'Full', botUsername: 'Konohalife_bot',
   sticker: { file_id: 'F0', file_unique_id: 'f0', type: 'regular' },
 });
-const fullSet = calls.sets[buildPackName(888, 'missfrozen_bot')];
+const fullSet = calls.sets[buildPackName(888, 'Konohalife_bot')];
 for (let i = 0; i < MAX_STATIC_STICKERS - 1; i += 1) {
   fullSet.stickers.push({ file_id: `F${i + 1}`, file_unique_id: `uniq-F${i + 1}` });
 }
 await db.run(sql`UPDATE sticker_pack_sets SET sticker_count = ${MAX_STATIC_STICKERS} WHERE telegram_id = 888`);
 const full = await ownSticker({
-  userId: 888, displayName: 'Full', botUsername: 'missfrozen_bot',
+  userId: 888, displayName: 'Full', botUsername: 'Konohalife_bot',
   sticker: { file_id: 'OVER', file_unique_id: 'over', type: 'regular' },
 });
 assert.equal(full.ok, false);
@@ -1291,7 +1291,7 @@ assert.equal(STICKER_LIMITS.video, 50);
 
 // ---- 16. API failures are not reported as success ---------------------
 await reset();
-await ownSticker({ userId: 900, displayName: 'Err', botUsername: 'missfrozen_bot', sticker: { file_id: 'E1', file_unique_id: 'e1', type: 'regular' } });
+await ownSticker({ userId: 900, displayName: 'Err', botUsername: 'Konohalife_bot', sticker: { file_id: 'E1', file_unique_id: 'e1', type: 'regular' } });
 calls.messages.length = 0;
 nextAddError = new BotApiError('Bad Request: STICKER_FILE_INVALID');
 assert.equal(await handleQuoteCommand(commandMessage({
@@ -1301,10 +1301,10 @@ assert.equal(await handleQuoteCommand(commandMessage({
 assert.doesNotMatch(lastMessage(), /saved to your pack/i, 'a failed upload is never reported as saved');
 
 // ---- 17. naming and titles -------------------------------------------
-assert.equal(packSuffix('@missfrozen_bot'), '_by_missfrozen_bot');
+assert.equal(packSuffix('@Konohalife_bot'), '_by_Konohalife_bot');
 assert.equal(packSuffix('x'), null);
-const name = buildPackName(42, 'missfrozen_bot');
-assert.match(name, /_by_missfrozen_bot$/);
+const name = buildPackName(42, 'Konohalife_bot');
+assert.match(name, /_by_Konohalife_bot$/);
 assert.ok(name.length <= 64);
 assert.equal(buildPackName(42, ''), null);
 assert.equal(buildPackTitle('Kakashi Hatake'), 'Kakashi Hatake stickers');
