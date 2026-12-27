@@ -138,7 +138,7 @@ export async function handleEconomyCommand(message, ctx) {
 
   const head = text.split(/\s+/)[0].slice(1);
   const [rawCmd, target] = head.split('@');
-  if (target && target.toLowerCase() !== BOT_USERNAME) return;
+  if (target && target.toLowerCase() !== String(BOT_USERNAME).toLowerCase()) return;
   const cmd = rawCmd.toLowerCase();
 
   // Per-group economy switch (/eco off): economy commands are refused in that group.
