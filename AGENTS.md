@@ -1,6 +1,6 @@
 # AGENTS.md
 
-> **MissFrozen Gaming Bot (@missfrozen_bot, TGCloud app8888370613) — gaming features only. ExFrozen study code does NOT belong in this project.**
+> **MissFrozen Gaming Bot (@Konohalife_bot, display name GRACE, TGCloud app9091472088) — gaming features only. ExFrozen study code does NOT belong in this project.**
 
 Orientation for AI coding assistants (and humans) working in this project.
 This file is auto-loaded by Claude Code, Cursor, and similar tools — keep it short

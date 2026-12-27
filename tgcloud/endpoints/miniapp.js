@@ -11,10 +11,11 @@ import { GIFTS } from '../lib/gift.js';
 import { ROWS as ABILITY_ROWS } from '../lib/ability.js';
 import { levelUpData } from '../lib/levels.js';
 import { pendingRewardTotal } from '../lib/map/pending.js';
+import { OWNER_ID } from '../lib/config.js';
 
 const fail = (message, code) => { throw new EndpointError(message, { code }); };
 const safeId = (value) => Number.isSafeInteger(Number(value)) && Number(value) > 0;
-const ERROR_REPORT_OWNER_ID = 8716863150;
+const ERROR_REPORT_OWNER_ID = OWNER_ID; // bot owner (config.js)
 const ERROR_REPORT_CHUNK_SIZE = 3500;
 const ERROR_REPORT_DEDUPE_MS = 60_000;
 const ERROR_REPORT_DEDUPE_LIMIT = 100;

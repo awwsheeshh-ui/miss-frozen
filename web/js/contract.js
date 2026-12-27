@@ -13,7 +13,7 @@
     mini_owner: '/owner',
   };
 
-  const BOT_USERNAME = 'missfrozen_bot';
+  const BOT_USERNAME = 'Konohalife_bot';
 
   function unwrapPayload(result) {
     if (

@@ -110,7 +110,7 @@ let fileBytes = null;
 // visibly different: Telegram is mocked, but the pixel check is real.
 const photosByUser = new Map();
 const bytesByFileId = new Map();
-const BOT_ID = 8888370613;
+const BOT_ID = 1000000001; // mock id for the bot account
 let nextCreateError = null;
 let nextAddError = null;
 
@@ -1090,7 +1090,7 @@ assert.equal(calls.creates.length, 1, 'the first /own creates the pack');
 const created = calls.creates[0];
 assert.equal(created.user_id, 42, 'the pack belongs to the invoker');
 assert.equal(created.sticker_format, 'static');
-assert.match(created.name, /_by_Konohalife_bot$/);
+assert.match(created.name, /_by_konohalife_bot$/);
 assert.match(lastMessage(), /created/i);
 assert.match(lastMessage(), /addstickers/);
 
@@ -1135,7 +1135,7 @@ assert.equal(calls.creates.length, 2);
 assert.notEqual(calls.creates[0].name, calls.creates[1].name);
 assert.equal(calls.creates[0].user_id, 77);
 assert.equal(calls.creates[1].user_id, 78);
-assert.match(calls.creates[0].name, /^frozen_static_77_by_Konohalife_bot$/);
+assert.match(calls.creates[0].name, /^frozen_static_77_by_konohalife_bot$/);
 
 // ---- 12. sticker formats ---------------------------------------------
 assert.deepEqual(formatOfSticker({ file_id: 'a', is_animated: false, is_video: false }), { ok: true, format: 'static' });
@@ -1172,8 +1172,8 @@ assert.equal(await handleQuoteCommand(commandMessage({
 assert.equal(calls.creates.length, 2, 'a video sticker creates its own pack');
 assert.equal(calls.creates[1].sticker_format, 'video');
 assert.notEqual(calls.creates[0].name, calls.creates[1].name, 'distinct short names');
-assert.match(calls.creates[0].name, /^frozen_static_42_by_Konohalife_bot$/);
-assert.match(calls.creates[1].name, /^frozen_video_42_by_Konohalife_bot$/);
+assert.match(calls.creates[0].name, /^frozen_static_42_by_konohalife_bot$/);
+assert.match(calls.creates[1].name, /^frozen_video_42_by_konohalife_bot$/);
 assert.match(lastMessage(), /video sticker pack created/i);
 
 const bothRows = await db.all(sql`
@@ -1301,10 +1301,10 @@ assert.equal(await handleQuoteCommand(commandMessage({
 assert.doesNotMatch(lastMessage(), /saved to your pack/i, 'a failed upload is never reported as saved');
 
 // ---- 17. naming and titles -------------------------------------------
-assert.equal(packSuffix('@Konohalife_bot'), '_by_Konohalife_bot');
+assert.equal(packSuffix('@Konohalife_bot'), '_by_konohalife_bot');
 assert.equal(packSuffix('x'), null);
 const name = buildPackName(42, 'Konohalife_bot');
-assert.match(name, /_by_Konohalife_bot$/);
+assert.match(name, /_by_konohalife_bot$/);
 assert.ok(name.length <= 64);
 assert.equal(buildPackName(42, ''), null);
 assert.equal(buildPackTitle('Kakashi Hatake'), 'Kakashi Hatake stickers');

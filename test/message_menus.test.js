@@ -12,12 +12,12 @@ function welcome() {
     .replace(/^import .*;\n/gm, '').replaceAll('export ', '');
   const calls = [];
   const api = {
-    getMe: async () => ({ username: 'missfrozen_bot' }),
+    getMe: async () => ({ username: 'Konohalife_bot' }),
     answerCallbackQuery: async () => {},
     editMessageText: async (payload) => calls.push(payload),
   };
   return { ...new Function('api', 'OWNER_ID', 'BOT_USERNAME', 'listCommands', 'PET_COMMANDS',
-    `${source}; return { buildWelcomeBlocks, buildUserHelpBlocks, handleWelcomeCallback };`)(    api, 999, 'missfrozen_bot', listCommands, PET_COMMANDS), calls };
+    `${source}; return { buildWelcomeBlocks, buildUserHelpBlocks, handleWelcomeCallback };`)(    api, 999, 'Konohalife_bot', listCommands, PET_COMMANDS), calls };
 }
 
 test('welcome links the bot name, uses the Help hint and keeps primary actions', async () => {
@@ -27,7 +27,7 @@ test('welcome links the bot name, uses the Help hint and keeps primary actions',
   assert.match(text, /ᴡᴇʟᴄᴏᴍᴇ! ❄️/);
   assert.match(text, /"text":"ᴄʜᴇᴄᴋ ᴛʜɪꜱ","url":"https:\/\/t.me\/frozenblooded\/22"/);
   // "𝑴𝒊𝒔𝒔 𝑭𝒓❄️𝒛𝒆𝒏" is embedded with the bot link everywhere it appears.
-  const botLinks = text.match(/"text":"𝑴𝒊𝒔𝒔 𝑭𝒓❄️𝒛𝒆𝒏","url":"https:\/\/t.me\/missfrozen_bot"/g) || [];
+  const botLinks = text.match(/"text":"𝑴𝒊𝒔𝒔 𝑭𝒓❄️𝒛𝒆𝒏","url":"https:\/\/t.me\/Konohalife_bot"/g) || [];
   assert.equal(botLinks.length, 2, 'bot name linked in the intro and the add-to-group line');
   // The old "EXPLORE /help FOR GAMES" line is replaced by the Help-button hint.
   assert.match(text, /ᴛᴀᴘ ᴛʜᴇ 𝐇𝐄𝐋𝐏 ʙᴜᴛᴛᴏɴ ᴛᴏ ᴇxᴘʟᴏʀᴇ ɢᴀᴍᴇꜱ, ᴄᴏᴍᴍᴀɴᴅꜱ & ʀᴇᴡᴀʀᴅꜱ! ❄️/);
@@ -62,7 +62,7 @@ function helpScreens() {
     .replace(/^import .*;\n/gm, '').replaceAll('export ', '');
   return new Function('api', 'OWNER_ID', 'BOT_USERNAME', 'listCommands', 'PET_COMMANDS',
     `${source}; return { gameBlocks, petsBlocks, jutsuBlocks, funBlocks, moreGamesBlocks };`)(
-    {}, 999, 'missfrozen_bot', listCommands, PET_COMMANDS);
+    {}, 999, 'Konohalife_bot', listCommands, PET_COMMANDS);
 }
 
 const commandOf = (block) => String(block.text).trim().split(/\s+/)[0];
@@ -182,7 +182,7 @@ test('help edit falls back to plain text that still lists commands and buttons',
     .replace(/^import .*;\n/gm, '').replaceAll('export ', '');
   const calls = [];
   const api = {
-    getMe: async () => ({ username: 'missfrozen_bot' }),
+    getMe: async () => ({ username: 'Konohalife_bot' }),
     answerCallbackQuery: async () => {},
     editMessageText: async (payload) => {
       if (payload.rich_message) throw new Error('rich messages unsupported');
@@ -190,7 +190,7 @@ test('help edit falls back to plain text that still lists commands and buttons',
     },
   };
   const ui = new Function('api', 'OWNER_ID', 'BOT_USERNAME', 'listCommands', 'PET_COMMANDS',
-    `${source}; return { handleWelcomeCallback };`)(api, 999, 'missfrozen_bot', listCommands, PET_COMMANDS);
+    `${source}; return { handleWelcomeCallback };`)(api, 999, 'Konohalife_bot', listCommands, PET_COMMANDS);
 
   await ui.handleWelcomeCallback({ id: 'cb', data: 'hp:pets', from: user, message: { chat: { id: 42 }, message_id: 1 } });
   assert.equal(calls.length, 1);

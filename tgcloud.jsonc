@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/@tgcloud/cli/schema/tgcloud.json",
-  // MissFrozen Gaming Bot — TGCloud app8888370613 (@missfrozen_bot).
+  // MissFrozen Gaming Bot — TGCloud app9091472088 (@Konohalife_bot).
   // Verify `npx tgcloud login`/token targets THIS app before push/migrate.
   "static": {
     "source": "web",

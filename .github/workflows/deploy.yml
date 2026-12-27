@@ -68,3 +68,26 @@ jobs:
         run: npx tgcloud push
         env:
           TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN_MISSFROZEN }}
+
+      # push deploys code and the schema, but never applies DB changes. A fresh
+      # app database has no tables until migrate runs. --safe only applies
+      # additive changes (new tables/columns/indexes) and never drops data.
+      - name: Apply database schema to app9091472088
+        if: github.event_name != 'pull_request'
+        run: npx tgcloud migrate --safe
+        env:
+          TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN_MISSFROZEN }}
+
+      # Confirms the deployed Mini App is actually served, not just uploaded.
+      - name: Verify Mini App is live
+        if: github.event_name != 'pull_request'
+        run: |
+          URL="https://app9091472088.tgcloud.ai/"
+          for i in $(seq 1 12); do
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' "$URL" || true)
+            if [ "$CODE" = "200" ]; then echo "Mini App is live at $URL"; exit 0; fi
+            echo "Attempt $i: HTTP $CODE, retrying in 10s"
+            sleep 10
+          done
+          echo "::error::Mini App at $URL did not return HTTP 200"
+          exit 1
