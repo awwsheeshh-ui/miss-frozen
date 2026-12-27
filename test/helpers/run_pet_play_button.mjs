@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { db, sql } from './sdk_db_stub.mjs';
 import { api as sdkApi, BotApiError } from 'sdk';
 
-const FILE_ID = 'AQAD_pet_photo_540';
+const FILE_ID = 'AQAD_pet_photo_5';
 const edits = [];
 const answers = [];
 const fresh = [];
@@ -45,7 +45,7 @@ await db.run(sql.raw(`CREATE TABLE IF NOT EXISTS map_media_cache (
   storage_message_id INTEGER PRIMARY KEY, file_id TEXT
 )`));
 // The card photo resolves from the storage-channel cache (no network needed).
-await db.run(sql`INSERT OR REPLACE INTO map_media_cache (storage_message_id, file_id) VALUES (540, ${FILE_ID})`);
+await db.run(sql`INSERT OR REPLACE INTO map_media_cache (storage_message_id, file_id) VALUES (-5, ${FILE_ID})`);
 
 const U = 5151;
 await db.run(sql`INSERT INTO users (telegram_id, balance, xp, first_name, equipped)

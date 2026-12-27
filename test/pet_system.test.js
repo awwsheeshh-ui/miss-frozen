@@ -18,11 +18,11 @@ test('both pets keep the source prices, abilities and storage photo ids', () => 
   assert.equal(PETS.capycorn.price, 40000);
   assert.equal(PETS.axofly.abilityName, 'Flutter Fortune');
   assert.equal(PETS.capycorn.abilityName, 'Royal Pace');
-  // t.me/c/3889508991/540 and /541 — private message links resolved via the
+  // t.me/c/5671043431/5 and /6 — private message links resolved via the
   // storage-channel file_id cache, never passed to sendPhoto as URLs.
-  assert.equal(PETS.axofly.imageMessageId, 540);
-  assert.equal(PETS.capycorn.imageMessageId, 541);
-  assert.equal(PET_IMAGE_CHAT_ID, -1003889508991);
+  assert.equal(PETS.axofly.imageMessageId, 5);
+  assert.equal(PETS.capycorn.imageMessageId, 6);
+  assert.equal(PET_IMAGE_CHAT_ID, -1005671043431);
   assert.deepEqual(Object.keys(PETS), ['axofly', 'capycorn']);
 });
 
