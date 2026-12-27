@@ -100,7 +100,7 @@ console.log('✓ No trace of the removed study tree.');
 
 // 4. Deploy target — only the MissFrozen app may be deployed.
 console.log('Checking the deploy target...');
-const EXPECTED_APP_ID = 'app8888370613';
+const EXPECTED_APP_ID = 'app9091472088';
 const configSource = fs.readFileSync(path.join(repoRoot, 'tgcloud', 'lib', 'config.js'), 'utf8');
 if (!configSource.includes(EXPECTED_APP_ID)) {
   console.error(`tgcloud/lib/config.js no longer names ${EXPECTED_APP_ID}.`);
