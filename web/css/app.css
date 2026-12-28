@@ -1490,3 +1490,40 @@ h1, .page-title {
 .tile-icon .emoji-icon { font-size: 24px; }
 .tile strong { font-size: 11.5px; }
 .credit-snowflake { animation-duration: 1.6s; }
+
+/* Telegram-style living flame for the streak (CSS image, so markup stays emoji). */
+.day:not(.upcoming) .day-ico, .streak-head h2 .emoji-icon {
+  display: inline-block; width: 26px; height: 26px; font-size: 0 !important; filter: none !important;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cpath%20fill%3D%22%23ff4b1f%22%20stroke%3D%22%23d6200f%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22%20d%3D%22M50%203C58%2022%2070%2026%2071%2041C78%2037%2080%2030%2079%2024C92%2038%2096%2052%2094%2066C91%2088%2073%2098%2050%2098S9%2088%206%2066C4%2050%2010%2038%2020%2028C20%2036%2024%2042%2030%2044C28%2026%2042%2018%2050%203Z%22%3E%3Canimate%20attributeName%3D%22d%22%20dur%3D%220.9s%22%20repeatCount%3D%22indefinite%22%20values%3D%22M50%203C58%2022%2070%2026%2071%2041C78%2037%2080%2030%2079%2024C92%2038%2096%2052%2094%2066C91%2088%2073%2098%2050%2098S9%2088%206%2066C4%2050%2010%2038%2020%2028C20%2036%2024%2042%2030%2044C28%2026%2042%2018%2050%203Z%3BM55%204C54%2023%2068%2029%2068%2043C76%2040%2083%2033%2084%2027C93%2042%2097%2054%2094%2068C90%2089%2073%2098%2050%2098S9%2088%206%2066C4%2052%208%2041%2016%2032C18%2040%2023%2045%2030%2046C31%2027%2049%2021%2055%204Z%3BM45%203C58%2020%2073%2024%2073%2039C78%2034%2077%2027%2075%2021C90%2034%2096%2050%2094%2066C91%2088%2073%2098%2050%2098S9%2088%206%2066C4%2048%2013%2036%2025%2025C23%2033%2025%2039%2032%2042C27%2025%2037%2016%2045%203Z%3BM50%203C58%2022%2070%2026%2071%2041C78%2037%2080%2030%2079%2024C92%2038%2096%2052%2094%2066C91%2088%2073%2098%2050%2098S9%2088%206%2066C4%2050%2010%2038%2020%2028C20%2036%2024%2042%2030%2044C28%2026%2042%2018%2050%203Z%22/%3E%3C/path%3E%3Cpath%20fill%3D%22%23ffa31a%22%20%20d%3D%22M50%2028C60%2046%2080%2052%2079%2070C78%2086%2066%2095%2050%2095S22%2086%2021%2070C20%2056%2030%2048%2035%2040C36%2050%2040%2054%2044%2055C42%2044%2046%2036%2050%2028Z%22%3E%3Canimate%20attributeName%3D%22d%22%20dur%3D%220.9s%22%20repeatCount%3D%22indefinite%22%20values%3D%22M50%2028C60%2046%2080%2052%2079%2070C78%2086%2066%2095%2050%2095S22%2086%2021%2070C20%2056%2030%2048%2035%2040C36%2050%2040%2054%2044%2055C42%2044%2046%2036%2050%2028Z%3BM55%2030C57%2047%2078%2053%2079%2070C78%2086%2066%2095%2050%2095S22%2086%2021%2070C20%2055%2027%2049%2031%2042C34%2052%2040%2055%2045%2056C45%2045%2051%2039%2055%2030Z%3BM45%2027C61%2043%2081%2051%2079%2070C78%2086%2066%2095%2050%2095S22%2086%2021%2070C20%2057%2033%2046%2039%2038C39%2048%2042%2052%2046%2053C41%2043%2042%2035%2045%2027Z%3BM50%2028C60%2046%2080%2052%2079%2070C78%2086%2066%2095%2050%2095S22%2086%2021%2070C20%2056%2030%2048%2035%2040C36%2050%2040%2054%2044%2055C42%2044%2046%2036%2050%2028Z%22/%3E%3C/path%3E%3Cpath%20fill%3D%22%23ffe23a%22%20%20d%3D%22M50%2054C58%2066%2068%2070%2067%2080C66%2089%2059%2093%2050%2093S34%2089%2033%2080C32%2070%2044%2066%2050%2054Z%22%3E%3Canimate%20attributeName%3D%22d%22%20dur%3D%220.9s%22%20repeatCount%3D%22indefinite%22%20values%3D%22M50%2054C58%2066%2068%2070%2067%2080C66%2089%2059%2093%2050%2093S34%2089%2033%2080C32%2070%2044%2066%2050%2054Z%3BM54%2057C57%2067%2068%2071%2067%2080C66%2089%2059%2093%2050%2093S34%2089%2033%2080C32%2071%2046%2068%2054%2057Z%3BM46%2052C60%2065%2068%2069%2067%2080C66%2089%2059%2093%2050%2093S34%2089%2033%2080C32%2069%2041%2063%2046%2052Z%3BM50%2054C58%2066%2068%2070%2067%2080C66%2089%2059%2093%2050%2093S34%2089%2033%2080C32%2070%2044%2066%2050%2054Z%22/%3E%3C/path%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2284%22%20rx%3D%2211%22%20ry%3D%229%22%20fill%3D%22%23fffbe0%22/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.day:not(.is-fresh):not(.upcoming) .day-ico { animation: none; }
+.streak-days .day { min-height: 62px; }
+
+/* Profile stat board. */
+.board-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.board-tile { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; background: #eef7ff; border-bottom: 3px solid #5ab4e4; min-width: 0; }
+.board-tile.gold { background: #fff6dc; border-color: #e8b42f; }
+.board-tile.violet { background: #f0edff; border-color: #8d7be0; }
+.board-tile.red { background: #ffeded; border-color: #e76a6a; }
+.board-tile.orange { background: #fff0e3; border-color: #f29a4a; }
+.board-tile .emoji-icon { font-size: 26px; }
+.board-tile strong { display: block; font-size: 20px; line-height: 1.2; color: var(--ink); }
+.board-tile small { display: block; font-size: 11px; color: var(--muted); }
+.board-pips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 12px 0; }
+.board-pips i { height: 8px; border-radius: 8px; background: #e4eef7; }
+.board-pips i.on { background: linear-gradient(90deg, #ffb23a, #ff6a2a); }
+
+/* Purchase confirmation in the middle of the screen. */
+.scrim { align-items: center; padding: 20px; }
+.sheet { width: min(400px, 100%); max-height: 100%; overflow-y: auto; }
+
+/* Bigger item cards. */
+.store-grid, .gift-grid { gap: 12px; }
+.store-card, .gift-card { padding: 14px; gap: 10px; border-radius: 20px; }
+.store-art, .gift-art { height: 116px; }
+.store-art .emoji-art, .gift-art .emoji-art { font-size: 66px; }
+.store-name, .gift-name { font-size: 15px; }
+.gift-foot .price, .store-meta .price { font-size: 15px; }
+.row .row-art { width: 52px; height: 52px; }
+.row .row-art .emoji-art, .row .row-art .emoji-icon { font-size: 28px; }
+.home-pets { margin-top: 10px; }

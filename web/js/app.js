@@ -455,7 +455,8 @@
       + claimBlock()
       + pendingCard()
       + sectionTitle('Explore Konoha', 'map')
-      + tilesGrid();
+      + tilesGrid()
+      + '<div class="list home-pets">' + commandRow('/pet', 'paw', 'Pets', 'Feed, play, train and equip companions') + '</div>';
   }
 
   // ---------------------------------------------------------------- profile --
@@ -470,19 +471,7 @@
     return pageBar('Profile', 'Home') + '<p class="page-lead">The same record as /profile — synced live from the bot.</p>'
       + errorCard() + flashCard()
       + heroCard(p, { large: true })
-      + '<div class="card"><div class="section-title">' + ico('check') + 'Account stats</div>'
-      + '<div class="stat-grid two" style="margin-top:10px">'
-      + stat('Coins', fmt(p.balance))
-      + stat('Chakra', fmt(p.chakra))
-      + stat('Kills', fmt(p.kills))
-      + stat('Naruto patrols', fmt(p.narutoPatrols))
-      + stat('Claim streak', fmt(p.streak) + ' / 7')
-      + stat('Global rank', p.globalRank != null ? '#' + fmt(p.globalRank) : '—')
-      + '</div>'
-      + '<div class="divider" style="margin:12px 0"></div>'
-      + '<div class="row-between"><span class="faint" style="font-size:11.5px">Last claim</span><span class="row-value">' + esc(p.lastClaim || '—') + '</span></div>'
-      + '<div class="row-between" style="margin-top:6px"><span class="faint" style="font-size:11.5px">XP</span><span class="row-value">' + esc(info.label) + '</span></div>'
-      + '</div>'
+      + statBoard(p)
       + sectionTitle('Equipped shinobi', 'users', eq.length + ' of 3 slots · manage with /equip')
       + slotRow(eq)
       + sectionTitle('Roster', 'inventory', rosterList.length + ' shinobi owned')
@@ -500,6 +489,24 @@
       + '<a class="btn btn-ghost" href="/profile.html">' + ico('external') + 'Full profile page</a>'
       + '<button class="btn btn-ghost" type="button" data-action="retry">' + ico('refresh') + 'Refresh</button>'
       + '</div>';
+  }
+
+  function statBoard(p) {
+    const streak = Math.max(0, Math.min(7, Number(p.streak) || 0));
+    const tiles = [
+      ['coin', 'Coins', fmt(p.balance), 'gold'],
+      ['chakra', 'Chakra', fmt(p.chakra), 'violet'],
+      ['swords', 'Kills', fmt(p.kills), 'red'],
+      ['jutsu', 'Naruto patrols', fmt(p.narutoPatrols), 'orange'],
+      ['trophy', 'Global rank', p.globalRank != null ? '#' + fmt(p.globalRank) : '—', 'gold'],
+      ['streak', 'Claim streak', fmt(streak) + ' / 7', 'orange'],
+    ];
+    return '<section class="card stat-board"><div class="section-title">' + ico('game') + 'Account stats</div>'
+      + '<div class="board-grid">' + tiles.map(([icon, label, value, tone]) =>
+        '<div class="board-tile ' + tone + '">' + ico(icon) + '<div><strong>' + esc(value) + '</strong><small>' + esc(label) + '</small></div></div>').join('') + '</div>'
+      + '<div class="board-pips" aria-hidden="true">' + [1, 2, 3, 4, 5, 6, 7].map((d) => '<i' + (d <= streak ? ' class="on"' : '') + '></i>').join('') + '</div>'
+      + '<div class="row-between"><span class="faint">Last claim</span><span class="row-value">' + esc(p.lastClaim || '—') + '</span></div>'
+      + '</section>';
   }
 
   function slotRow(eq) {
@@ -793,7 +800,6 @@
       + '<a class="row" href="/profile.html"><span class="row-art">' + ico('external') + '</span>'
       + '<span class="row-body"><strong>Full profile page</strong><small>Standalone page · same record</small></span>'
       + '<span class="row-end">' + ico('chevron-right') + '</span></a>'
-      + commandRow('/pet', 'paw', 'Pets', 'Feed, play, train and equip companions')
       + commandRow('/lb', 'trophy', 'Leaderboard', 'Global and group coin rankings')
       + commandRow('/equip', 'users', 'Equip shinobi', 'Three active shinobi at most')
       + '</div>'
