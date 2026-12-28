@@ -19,6 +19,8 @@
   const BONUS_CHAKRA = 200; // day 7 only
 
   const DATE = /^\d{4}-\d{2}-\d{2}$/;
+  const DAY_MS = 86400000;
+  const IST_OFFSET_MS = 5.5 * 3600 * 1000; // IST has no daylight saving
 
   function dateKey(value) {
     return typeof value === 'string' && DATE.test(value) ? value : null;
@@ -31,6 +33,23 @@
     const at = new Date(Date.UTC(y, m - 1, d));
     at.setUTCDate(at.getUTCDate() + days);
     return at.toISOString().slice(0, 10);
+  }
+
+  /**
+   * Milliseconds until the next 12:00 AM IST (the next day key), in (0, DAY_MS].
+   */
+  function msUntilNextDay(nowMs) {
+    const now = Number(nowMs);
+    if (!isFinite(now)) return 0;
+    const ist = now + IST_OFFSET_MS;
+    return (Math.floor(ist / DAY_MS) + 1) * DAY_MS - ist;
+  }
+
+  /** "HH:MM:SS" for a countdown; never negative. */
+  function formatCountdown(ms) {
+    const total = Math.max(0, Math.ceil(Number(ms) / 1000) || 0);
+    const pad = (n) => (n < 10 ? '0' : '') + n;
+    return pad(Math.floor(total / 3600)) + ':' + pad(Math.floor((total % 3600) / 60)) + ':' + pad(total % 60);
   }
 
   function narrowStreak(value) {
@@ -97,11 +116,11 @@
     let note;
     if (claimedToday) {
       headline = cycleComplete
-        ? 'Seven-day cycle complete'
-        : 'Day ' + claimedDay + ' claimed';
+        ? 'Seven-day streak complete'
+        : 'Day ' + claimedDay + ' collected';
       note = cycleComplete
-        ? 'The next claim starts a fresh day 1 tomorrow.'
-        : 'Next claim unlocks after 12:00 AM IST.';
+        ? 'A new cycle begins with day 1 tomorrow.'
+        : 'Keep the streak alive tomorrow.';
     } else if (missed) {
       headline = 'Streak reset';
       note = 'A day was missed, so the next claim starts again at day 1.';
@@ -136,6 +155,8 @@
     BONUS_COINS,
     BONUS_CHAKRA,
     rewardFor,
+    msUntilNextDay,
+    formatCountdown,
     view,
     addDays,
     dateKey,

@@ -17,7 +17,7 @@
     profile: '👤', gift: '🎁', gifts: '🎁', map: '🗺️', more: '📱',
     feedback: '💬', channel: '📢', settings: '⚙️',
     // stats & rewards
-    coin: '🪙', chakra: '🔮', streak: '🔥', trophy: '🏆', star: '⭐',
+    coin: '🪙', chakra: '🔮', streak: '🔥', trophy: '🏆', star: '⭐', xp: '📜',
     reward: '🎉', claim: '🎉', spark: '✨',
     // actions & states
     check: '✅', lock: '🔒', unlock: '🔓', plus: '➕', minus: '➖',

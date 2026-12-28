@@ -307,20 +307,20 @@
         + '<p class="streak-note">' + ico('info') + '<span>Daily rewards are verified by Telegram. Open this Mini App from @' + esc(C.BOT_USERNAME) + '.</span></p>';
     }
     if (state.claiming) {
-      return '<button class="btn btn-primary claim" type="button" disabled aria-busy="true">'
-        + '<span class="spinner"></span>Claiming reward…</button>';
+      return '<button class="btn btn-primary claim is-claiming" type="button" disabled aria-busy="true">'
+        + '<span class="claim-label"><span class="spinner"></span>Gathering chakra…</span></button>';
     }
     if (claimedToday()) {
       const view = streakView();
       const done = view && view.cycleComplete;
-      return '<button class="btn btn-primary claim" type="button" disabled aria-disabled="true">'
-        + ico('check') + (done ? 'Cycle complete' : 'Claimed today') + '</button>'
-        + '<p class="streak-note">' + ico('clock') + '<span>' + esc(done ? 'Day 1 starts tomorrow after 12:00 AM IST.' : 'Next claim unlocks after 12:00 AM IST.') + '</span></p>';
+      return '<div class="claimed-panel" role="status">' + ico('clock')
+        + '<span>' + (done ? 'Day 1 begins in ' : 'Next reward in ') + '<b class="countdown" data-countdown>--:--:--</b></span></div>';
     }
     const view = streakView();
     return '<button class="btn btn-primary claim" type="button" data-action="claim" aria-label="Claim today\'s daily reward">'
-      + ico('claim') + 'Claim daily reward</button>'
-      + '<p class="streak-note">' + ico('spark') + '<span>' + esc(view ? claimPreview(view) : 'Rewards are paid by the bot.') + '</span></p>';
+      + '<span class="claim-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>'
+      + '<span class="claim-label">' + ico('claim') + 'Claim daily reward</span></button>'
+      + '<p class="streak-note">' + ico('spark') + '<span>' + esc(view ? claimPreview(view) : 'Today’s reward is waiting.') + '</span></p>';
   }
 
   function claimResultCard() {
@@ -328,38 +328,40 @@
     if (!payload || !payload.claim) return '';
     const c = payload.claim;
     if (!c.claimed) {
-      return '<div class="notice warn" role="status">' + ico('clock')
-        + '<div><strong>Already claimed today</strong><div>Come back after 12:00 AM IST. Nothing was paid twice.</div></div></div>';
+      return '<div class="notice" role="status">' + ico('clock')
+        + '<div><strong>Today’s reward is already collected</strong><div>The next one opens after 12:00 AM IST.</div></div></div>';
     }
     const rewards = payload.rewards || {};
     const bonusCoins = rewards.bonusCoins != null ? rewards.bonusCoins : (S ? S.BONUS_COINS : null);
     const bonusChakra = rewards.bonusChakra != null ? rewards.bonusChakra : (S ? S.BONUS_CHAKRA : null);
-    const lines = [
-      ['Coins paid', '+' + fmt(c.coins), 'gold'],
-      ['Chakra paid', '+' + fmt(c.chakra), 'violet'],
-      ['XP', '+' + fmt(c.xp), 'ice'],
-      ['Streak', 'Day ' + fmt(c.streak) + ' / 7', 'ice'],
-    ];
-    if (c.bonus && bonusCoins != null) {
-      lines.push(['Includes day 7 bonus', '+' + fmt(bonusCoins) + ' coins · +' + fmt(bonusChakra) + ' chakra', 'gold']);
-    }
-    if (c.sakura && Number(c.sakuraCoins) > 0) lines.push(['Includes Sakura boost', '+' + fmt(c.sakuraCoins) + ' coins · +' + fmt(c.sakuraChakra) + ' chakra', 'violet']);
-    if (Number(c.petBonus) > 0) lines.push(['Includes Axofly fortune', '+' + fmt(c.petBonus) + ' coins', 'ice']);
-    return '<section class="card glow" role="status" aria-label="Claim result">'
-      + '<div class="row-between"><div class="section-title">' + ico('check') + 'Claim complete</div>'
-      + '<span class="chip good">' + ico('check') + 'Paid by the bot</span></div>'
-      + '<div class="reward-list">'
-      + lines.map(([label, value, tone]) => '<div class="reward-line"><span>' + esc(label) + '</span><b class="' + tone + '">' + esc(value) + '</b></div>').join('')
-      + '</div></section>';
+    const tiles = [
+      ['coin', 'Coins', '+' + fmt(c.coins), 'gold'],
+      ['chakra', 'Chakra', '+' + fmt(c.chakra), 'violet'],
+      ['xp', 'XP', '+' + fmt(c.xp), 'ice'],
+    ].map(([name, label, value, tone], i) => '<div class="reward-tile ' + tone + '" style="--i:' + i + '">'
+      + ico(name, 'reward-ico') + '<b>' + esc(value) + '</b><small>' + esc(label) + '</small></div>').join('');
+    const extras = [];
+    if (c.bonus && bonusCoins != null) extras.push('Day 7 bonus: +' + fmt(bonusCoins) + ' coins · +' + fmt(bonusChakra) + ' chakra');
+    if (c.sakura && Number(c.sakuraCoins) > 0) extras.push('Sakura boost: +' + fmt(c.sakuraCoins) + ' coins · +' + fmt(c.sakuraChakra) + ' chakra');
+    if (Number(c.petBonus) > 0) extras.push('Axofly fortune: +' + fmt(c.petBonus) + ' coins');
+    const fresh = state.freshClaim ? ' is-fresh' : '';
+    return '<section class="card glow reward-result' + fresh + (c.bonus ? ' cycle' : '') + '" role="status" aria-label="Daily rewards collected">'
+      + '<div class="reward-head">' + ico('reward') + '<h2>Daily Rewards Collected</h2></div>'
+      + '<p class="reward-sub">Day ' + fmt(c.streak) + ' of 7' + (c.bonus ? ' · Seven-day streak complete' : '') + '</p>'
+      + '<div class="reward-tiles">' + tiles + '</div>'
+      + extras.map((t) => '<p class="reward-extra">' + esc(t) + '</p>').join('')
+      + '</section>';
   }
 
   function streakPanel() {
     const view = streakView();
     if (!view) return '';
-    const dayIcon = { done: 'check', claimed: 'check', ready: 'spark', upcoming: 'lock' };
+    // Completed and current days are flames; future days are locked. No checkmarks.
+    const dayIcon = { done: 'streak', claimed: 'streak', ready: 'streak', upcoming: 'lock' };
     const stateLabel = { done: 'claimed', claimed: 'claimed today', ready: 'ready to claim', upcoming: 'upcoming' };
+    const fresh = !!state.freshClaim;
     const cells = view.days.map((d) => {
-      const cls = 'day ' + d.state + (d.reward.bonus ? ' cycle' : '');
+      const cls = 'day ' + d.state + (d.reward.bonus ? ' cycle' : '') + (fresh && d.state === 'claimed' ? ' is-fresh' : '');
       const reward = d.reward.bonus
         ? 'day ' + d.day + ': ' + stateLabel[d.state] + ', ' + fmt(d.reward.coins) + ' coins, day seven bonus'
         : 'day ' + d.day + ': ' + stateLabel[d.state] + ', ' + fmt(d.reward.coins) + ' coins and ' + fmt(d.reward.chakra) + ' chakra';
@@ -369,7 +371,8 @@
         + '<span class="day-coin" aria-hidden="true">' + fmt(d.reward.coins) + '</span>'
         + '</div>';
     }).join('');
-    return '<section class="card glow streak-panel" aria-labelledby="streak-title">'
+    const panelCls = 'card glow streak-panel' + (fresh && view.cycleComplete ? ' is-fresh cycle-complete' : '');
+    return '<section class="' + panelCls + '" aria-labelledby="streak-title">'
       + '<div class="streak-head"><h2 id="streak-title">' + ico('streak') + 'Seven-day streak</h2>'
       + '<div class="streak-count"><b>' + fmt(view.completed) + '</b> / 7 days</div></div>'
       + '<div class="streak-days" role="list" aria-label="Seven day claim tracker">' + cells + '</div>'
@@ -859,12 +862,49 @@
 
   let root;
 
+  // Live countdown to the next IST midnight. Only the text is updated each
+  // second; when the IST day changes, the dashboard is re-read from the server.
+  let countdownTimer = null;
+  let countdownDay = null;
+  function stopCountdown() {
+    if (countdownTimer) clearInterval(countdownTimer);
+    countdownTimer = null;
+  }
+  function startCountdown() {
+    stopCountdown();
+    if (!S || !root || typeof root.querySelector !== 'function') return;
+    const el = root.querySelector('[data-countdown]');
+    if (!el) return;
+    countdownDay = today();
+    const tick = () => {
+      if (!el.isConnected) { stopCountdown(); return; }
+      if (today() !== countdownDay) { stopCountdown(); refresh(); return; }
+      el.textContent = S.formatCountdown(S.msUntilNextDay(Date.now()));
+    };
+    tick();
+    countdownTimer = setInterval(tick, 1000);
+  }
+
+  // The just-claimed animations run once: the flag is cleared from the DOM after they finish.
+  let freshTimer = null;
+  function scheduleFreshClear() {
+    if (freshTimer) clearTimeout(freshTimer);
+    freshTimer = setTimeout(() => {
+      freshTimer = null;
+      state.freshClaim = false;
+      if (root && typeof root.querySelectorAll === 'function') {
+        root.querySelectorAll('.is-fresh').forEach((el) => el.classList.remove('is-fresh'));
+      }
+    }, 3200);
+  }
+
   function render() {
     if (!root) return;
     const view = PAGES[state.page] || PAGES.home;
     try {
       root.innerHTML = shell(view());
       syncBackButton();
+      startCountdown();
     } catch (e) {
       state.error = e;
       root.innerHTML = shell('<div class="notice error" role="alert">' + ico('alert')
@@ -952,7 +992,7 @@
   }
 
   async function claim() {
-    if (state.claiming || claimedToday()) return;
+    if (state.claiming || claimedToday()) return; // one claim in flight; never twice a day
     state.claiming = true;
     state.error = null;
     state.flash = null;
@@ -964,10 +1004,9 @@
       }
       state.lastClaim = payload;
       state.data = payload.dashboard;
-      state.flashKind = payload.claim.claimed ? 'good' : 'info';
-      state.flash = payload.claim.claimed
-        ? 'Reward paid by the bot. Streak is now day ' + fmt(payload.claim.streak) + ' of 7.'
-        : 'Already claimed today. Nothing was paid twice.';
+      state.flash = null; // the reward card below already says what was collected
+      state.freshClaim = !!payload.claim.claimed;
+      if (state.freshClaim) scheduleFreshClear();
     } catch (e) {
       state.error = e;
     } finally {
