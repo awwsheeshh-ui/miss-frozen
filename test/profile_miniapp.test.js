@@ -97,7 +97,7 @@ test('full app root and /profile command page load their respective assets', () 
   assert.match(profile, /https:\/\/t\.me\/frozenblooded/);
 
   const config = read('tgcloud.jsonc');
-  assert.match(config, /"source":\s*"new mini app"/);
+  assert.match(config, /"source":\s*"new-mini-app"/);
   assert.match(config, /"from":\s*"\/profile"/);
   assert.match(config, /"to":\s*"\/profile\.html"/);
 });

@@ -3,7 +3,7 @@
   // MissFrozen Gaming Bot — TGCloud app9091472088 (@Konohalife_bot).
   // Verify `npx tgcloud login`/token targets THIS app before push/migrate.
   "static": {
-    "source": "new mini app",
+    "source": "new-mini-app",
     "spa": true,
     "headers": [
       { "path": "/*", "set": { "Referrer-Policy": "no-referrer" } },

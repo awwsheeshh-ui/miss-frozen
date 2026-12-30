@@ -125,14 +125,14 @@ console.log(`✓ Deploy target is ${EXPECTED_APP_ID}.`);
 // 5. Mini App assets — every local asset a page loads must exist.
 console.log('Checking the Mini App assets...');
 let missingAssets = 0;
-for (const page of ['new mini app/index.html', 'new mini app/profile.html']) {
+for (const page of ['new-mini-app/index.html', 'new-mini-app/profile.html']) {
   const full = path.join(repoRoot, page);
   const html = fs.readFileSync(full, 'utf8');
   for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
     const target = match[1];
     if (/^(?:https?:|\/\/|#|tg:|data:|mailto:)/.test(target)) continue;
     const rel = target.split('?')[0].replace(/^\/+/, '');
-    if (!fs.existsSync(path.join(repoRoot, 'new mini app', rel))) {
+    if (!fs.existsSync(path.join(repoRoot, 'new-mini-app', rel))) {
       console.error(`Missing asset ${target} referenced by ${page}`);
       missingAssets++;
     }
