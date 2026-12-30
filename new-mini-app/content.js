@@ -1,0 +1,8 @@
+const content = {
+home:["Hehe...","hello, my dear darling mumma,","Welcome to your little secret place.","I made this just for you—filled with little gifts, surprises, messages, and a whole lot of my love.","Take ur time exploring this bot, maybe there's something really special waiting for u to be discovered.","Some things will make you smile, some might make you laugh, and maybe a few will even make you tear up a little.","So.... Happy journey, babe."],
+lettersIntro:["Hayyy, khuchapuchu","Welcome to your own little Open When Letters world.","I wrote these for the days when u choose silence... or when u just wanna feel a little loved.","Whenever life feels a bit too much, come here and open the letter that feels right.","I hope every letter feels like a warm hug from me."],
+letters:["Open when u wake up","Open when u need reassurance","Open when u need a hug","Open when u need kissies","Open when u doubt yourself","Open when ur mad at me","Open when ur hurt cz of me","Open when u can't sleep","Open when u feel like crying"],
+sleep:["Hey, mumma...","If you're here, then maybe sleep isn't finding you tonight...","Don't worry...","Your baby is with u tonight.","Just pick the part that matches what's in your heart."],
+archive:["22 April","Anya asked me this...","This is cute","Our Contract","sad in a while","6 wishes","10 Kisses for her","May 16","18 May"],
+surprises:["5 month anniversary","6 Sept 2026","8 Sep 2026","6 oct","8 Oct 2026","6 nov-sorry","8 nov","6 dec"]
+};
