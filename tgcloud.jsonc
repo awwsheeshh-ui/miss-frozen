@@ -3,7 +3,7 @@
   // MissFrozen Gaming Bot — TGCloud app9091472088 (@Konohalife_bot).
   // Verify `npx tgcloud login`/token targets THIS app before push/migrate.
   "static": {
-    "source": "new-mini-app",
+    "source": "web",
     "spa": true,
     "headers": [
       { "path": "/*", "set": { "Referrer-Policy": "no-referrer" } },
@@ -16,8 +16,7 @@
       { "path": "/css/*", "set": { "Cache-Control": "no-cache" } }
     ],
     "redirects": [
-      { "from": "/profile", "to": "/profile.html", "status": 302 },
-      { "from": "/ai", "to": "/index.html", "status": 302 }
+      { "from": "/profile", "to": "/profile.html", "status": 302 }
     ]
   },
   // Native schedules (UTC). The block is the full set. Ticks run within the

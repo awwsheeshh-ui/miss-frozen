@@ -53,7 +53,7 @@ test('only the MissFrozen app can be deployed', () => {
 });
 
 test('the Mini App contract matches the endpoint actions', () => {
-  const contract = read('new-mini-app/js/contract.js');
+  const contract = read('web/js/contract.js');
   const endpoint = read('tgcloud/endpoints/miniapp.js');
   const declared = JSON.parse(
     contract.match(/const ACTIONS = (\[[^\]]+\])/)[1].replace(/'/g, '"'),
@@ -66,12 +66,12 @@ test('the Mini App contract matches the endpoint actions', () => {
 });
 
 test('every Mini App page asset exists', () => {
-  for (const page of ['new-mini-app/index.html', 'new-mini-app/profile.html']) {
+  for (const page of ['web/index.html', 'web/profile.html']) {
     const html = read(page);
     for (const [, target] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
       if (/^(?:https?:|\/\/|#|tg:|data:|mailto:)/.test(target)) continue;
       const rel = target.split('?')[0].replace(/^\/+/, '');
-      assert.equal(existsSync(path.join(repoRoot, 'new-mini-app', rel)), true, `${page} → ${target}`);
+      assert.equal(existsSync(path.join(repoRoot, 'web', rel)), true, `${page} → ${target}`);
     }
   }
 });
