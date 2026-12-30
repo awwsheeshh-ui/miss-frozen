@@ -16,7 +16,8 @@
       { "path": "/css/*", "set": { "Cache-Control": "no-cache" } }
     ],
     "redirects": [
-      { "from": "/profile", "to": "/profile.html", "status": 302 }
+      { "from": "/profile", "to": "/profile.html", "status": 302 },
+      { "from": "/ai", "to": "/index.html", "status": 302 }
     ]
   },
   // Native schedules (UTC). The block is the full set. Ticks run within the
