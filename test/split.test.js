@@ -16,7 +16,7 @@ function walk(dir) {
   }
   return out;
 }
-const runtime = [...walk('tgcloud'), ...walk('new-mini-app')].filter((f) => f.endsWith('.js') && !f.includes('source_snapshot'));
+const runtime = [...walk('tgcloud'), ...walk('web')].filter((f) => f.endsWith('.js') && !f.includes('source_snapshot'));
 
 test('MissFrozen identity: app id, username, Mini App URL', () => {
   const cfg = read('tgcloud/lib/config.js');
@@ -24,7 +24,7 @@ test('MissFrozen identity: app id, username, Mini App URL', () => {
   assert.match(cfg, /Konohalife_bot/);
   assert.match(cfg, /https:\/\/app9091472088\.tgcloud\.ai\//);
   assert.doesNotMatch(cfg, /app8868570312|exfrozen_bot/);
-  assert.match(read('new-mini-app/js/contract.js'), /Konohalife_bot/);
+  assert.match(read('web/js/contract.js'), /Konohalife_bot/);
 });
 
 test('gaming commands registered; study commands absent', () => {
@@ -84,7 +84,7 @@ test('Mini App endpoint: gaming actions only, initData-authenticated', () => {
   assert.match(ep, /action === 'claim'/);
   assert.doesNotMatch(ep, /tracker_toggle|todo_update|study_report|study:/);
   assert.ok(exists('tgcloud/endpoints/getProfile.js'));
-  const contract = read('new-mini-app/js/contract.js');
+  const contract = read('web/js/contract.js');
   assert.doesNotMatch(contract, /tracker|mini_todo/);
 });
 

@@ -27,7 +27,7 @@ test('the Mini App profile carries the bot equipped list, never an empty array',
 });
 
 test('both Mini App surfaces render the equipped slots in order with a fallback', () => {
-  const app = readOne('shinobi mini app/web/js/app.js');
+  const app = readOne('web/js/app.js');
   const equipped = app.slice(app.indexOf('function equipped() {'), app.indexOf('function ownsSakura()'));
   assert.match(equipped, /p\.equippedList/, 'reads the bot list');
   assert.match(equipped, /p\.life && p\.life\.equipped/, 'falls back to the primary equip');
@@ -35,7 +35,7 @@ test('both Mini App surfaces render the equipped slots in order with a fallback'
   assert.match(app, /function slotRow\(eq\)/, 'the slot row');
   assert.match(app, /function pageProfile\(\)[\s\S]*?slotRow\(eq\)/, 'profile page renders the slots');
 
-  const profilePage = readOne('shinobi mini app/web/js/profile.js');
+  const profilePage = readOne('web/js/profile.js');
   const card = profilePage.slice(profilePage.indexOf('function equippedCard(profile)'), profilePage.indexOf('function rosterCard(profile)'));
   assert.match(card, /profile\.equippedList/, 'reads the bot list');
   assert.match(card, /raw\.length\s*\n?\s*\?\s*raw\.slice\(0, 3\)/, 'ordered, max three slots');
@@ -44,13 +44,13 @@ test('both Mini App surfaces render the equipped slots in order with a fallback'
 });
 
 test('the Mini App re-reads the record when it returns to the foreground', () => {
-  const app = readOne('shinobi mini app/web/js/app.js');
+  const app = readOne('web/js/app.js');
   assert.match(app, /function syncOnReturn\(\)/, 'foreground sync');
   assert.match(app, /tg\.onEvent\('activated', syncOnReturn\)/, 'Telegram activation');
   assert.match(app, /addEventListener\('visibilitychange'/, 'WebView visibility');
   assert.match(app, /watchForeground\(\);/, 'installed at boot');
 
-  const profilePage = readOne('shinobi mini app/web/js/profile.js');
+  const profilePage = readOne('web/js/profile.js');
   assert.match(profilePage, /addEventListener\('visibilitychange'[\s\S]*?loadProfile\(\)/, 'profile page re-reads too');
   assert.match(profilePage, /tg\.onEvent\('activated', loadProfile\)/);
 
@@ -138,7 +138,7 @@ async function bootApp(dashboards) {
   sandbox.scrollTo = () => {};
   vm.createContext(sandbox);
   for (const file of ['contract.js', 'icons.js', 'game.js', 'streak.js', 'app.js']) {
-    vm.runInContext(readOne('shinobi mini app/web/js/' + file), sandbox, { filename: 'web/js/' + file });
+    vm.runInContext(readOne('web/js/' + file), sandbox, { filename: 'web/js/' + file });
   }
   await new Promise((resolve) => setTimeout(resolve, 10));
   const fired = (name) => { for (const fn of listeners[name] || []) fn({ type: name }); };

@@ -14,7 +14,7 @@ function loadStreak() {
   const sandbox = {};
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
-  vm.runInContext(read('shinobi mini app', 'web', 'js', 'streak.js'), sandbox, { filename: 'web/js/streak.js' });
+  vm.runInContext(read('web', 'js', 'streak.js'), sandbox, { filename: 'web/js/streak.js' });
   return sandbox.FBStreak;
 }
 
@@ -98,8 +98,8 @@ test('claimDaily stays server-authoritative: duplicate and concurrent claims pay
 });
 
 test('the Mini App renders streak and claim state from the server, never locally', () => {
-  const app = read('shinobi mini app', 'web', 'js', 'app.js');
-  const streak = read('shinobi mini app', 'web', 'js', 'streak.js');
+  const app = read('web', 'js', 'app.js');
+  const streak = read('web', 'js', 'streak.js');
 
   // Claims go through the one authenticated endpoint and use its dashboard.
   assert.match(app, /serverlessCall\(\{\s*action:\s*'claim'\s*\}\)/);
@@ -125,7 +125,7 @@ test('the Mini App renders streak and claim state from the server, never locally
 });
 
 test('Mini App UI uses native colour emoji icons, never SVG glyphs', () => {
-  const icons = read('shinobi mini app', 'web', 'js', 'icons.js');
+  const icons = read('web', 'js', 'icons.js');
   assert.doesNotMatch(icons, /<svg|<path|currentColor|viewBox/i, 'icon library ships no SVG glyphs');
   assert.match(icons, /Noto Color Emoji/, 'the Android emoji font is in the stack');
 
@@ -136,7 +136,7 @@ test('Mini App UI uses native colour emoji icons, never SVG glyphs', () => {
   }
 
   for (const file of ['index.html', 'profile.html']) {
-    const html = read('shinobi mini app', 'web', file);
+    const html = read('web', file);
     assert.doesNotMatch(html, /<svg[^>]*class="ico/, file + ' has no inline SVG icon');
     assert.match(html, /❄️/, file + ' keeps the snowflake emoji');
     if (file === 'profile.html') {
@@ -144,13 +144,13 @@ test('Mini App UI uses native colour emoji icons, never SVG glyphs', () => {
     }
   }
 
-  const app = read('shinobi mini app', 'web', 'js', 'app.js');
-  const profile = read('shinobi mini app', 'web', 'js', 'profile.js');
+  const app = read('web', 'js', 'app.js');
+  const profile = read('web', 'js', 'profile.js');
   assert.doesNotMatch(app, /<svg|currentColor/, 'app.js draws no SVG');
   assert.doesNotMatch(profile, /<svg|currentColor/, 'profile.js draws no SVG');
   assert.doesNotMatch(profile, /svgNode/, 'profile.js uses the emoji node builder');
 
-  const html = read('shinobi mini app', 'web', 'index.html');
+  const html = read('web', 'index.html');
   assert.match(html, /js\/icons\.js/, 'icon library is loaded');
   assert.match(html, /js\/streak\.js/, 'streak model is loaded');
   assert.match(html, /js\/contract\.js[\s\S]*js\/icons\.js[\s\S]*js\/streak\.js[\s\S]*js\/app\.js/,
@@ -158,7 +158,7 @@ test('Mini App UI uses native colour emoji icons, never SVG glyphs', () => {
 });
 
 test('footer keeps the creator credit, snowflake emoji without a version line', () => {
-  const app = read('shinobi mini app', 'web', 'js', 'app.js');
+  const app = read('web', 'js', 'app.js');
   assert.match(app, /class="app-footer"/, 'app.js renders a footer element');
   assert.match(app, /created by/, 'creator credit is present');
   assert.match(app, /credit-snowflake[^>]*>❄️</, 'the credit keeps the snowflake emoji');
@@ -167,11 +167,11 @@ test('footer keeps the creator credit, snowflake emoji without a version line', 
   assert.match(app, /<\/main>'\s*\+ footerHtml\(\) \+ '<\/div>' \+ navHtml\(\)/,
     'footer sits above the bottom navigation');
 
-  const profile = read('shinobi mini app', 'web', 'profile.html');
+  const profile = read('web', 'profile.html');
   assert.match(profile, /class="app-footer"/);
   assert.match(profile, /credit-snowflake[^>]*>❄️</);
   assert.doesNotMatch(profile, /SYNCED WITH @/);
-  const css = read('shinobi mini app', 'web', 'css', 'app.css');
+  const css = read('web', 'css', 'app.css');
   assert.match(css, /--nav-h/, 'shell reserves the nav height');
   assert.match(css, /padding: 14px 14px calc\(var\(--nav-h\) \+ 46px \+ env\(safe-area-inset-bottom\)\)/,
     'shell padding clears the nav and the safe area');

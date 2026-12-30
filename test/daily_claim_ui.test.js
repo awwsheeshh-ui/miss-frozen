@@ -13,7 +13,7 @@ function loadStreak() {
   const sandbox = {};
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
-  vm.runInContext(read('shinobi mini app', 'web', 'js', 'streak.js'), sandbox, { filename: 'web/js/streak.js' });
+  vm.runInContext(read('web', 'js', 'streak.js'), sandbox, { filename: 'web/js/streak.js' });
   return sandbox.FBStreak;
 }
 
@@ -68,13 +68,13 @@ test('the four visual states map to the day cells the UI draws', () => {
 });
 
 test('claimed copy no longer reads like a payment screen', () => {
-  const app = read('shinobi mini app', 'web', 'js', 'app.js');
+  const app = read('web', 'js', 'app.js');
   const banned = [
     /Claim complete/, /Paid by the bot/i, /paid by the bot/, /Nothing was paid twice/,
     /Rewards are paid/, /Coins paid/, /Chakra paid/,
   ];
   for (const pattern of banned) assert.doesNotMatch(app, pattern, 'banned: ' + pattern);
-  const streak = read('shinobi mini app', 'web', 'js', 'streak.js');
+  const streak = read('web', 'js', 'streak.js');
   assert.doesNotMatch(streak, /unlocks after|paid/i, 'streak model has no payment or unlock wording');
 
   assert.match(app, /Daily Rewards Collected/);
@@ -82,7 +82,7 @@ test('claimed copy no longer reads like a payment screen', () => {
 });
 
 test('the claim button is the only claim control and is blocked while in flight or claimed', () => {
-  const app = read('shinobi mini app', 'web', 'js', 'app.js');
+  const app = read('web', 'js', 'app.js');
   // Available state is the only one with data-action="claim".
   const claimBlock = app.slice(app.indexOf('  function claimBlock() {'), app.indexOf('  function claimResultCard() {'));
   assert.equal((claimBlock.match(/data-action="claim"/g) || []).length, 1);
@@ -96,7 +96,7 @@ test('the claim button is the only claim control and is blocked while in flight 
 });
 
 test('streak cells use flames and locks, never checkmarks', () => {
-  const app = read('shinobi mini app', 'web', 'js', 'app.js');
+  const app = read('web', 'js', 'app.js');
   const map = /const dayIcon = \{([^}]*)\}/.exec(app);
   assert.ok(map, 'day icon map exists');
   assert.doesNotMatch(map[1], /check/, 'no checkmark in the streak');
@@ -107,7 +107,7 @@ test('streak cells use flames and locks, never checkmarks', () => {
 });
 
 test('countdown stops when the screen leaves and re-reads the dashboard on a new IST day', () => {
-  const app = read('shinobi mini app', 'web', 'js', 'app.js');
+  const app = read('web', 'js', 'app.js');
   const start = app.slice(app.indexOf('  function startCountdown() {'), app.indexOf('  // The just-claimed animations'));
   assert.match(start, /if \(!el\.isConnected\) \{ stopCountdown\(\); return; \}/);
   assert.match(start, /today\(\) !== countdownDay\) \{ stopCountdown\(\); refresh\(\); return; \}/);
@@ -115,14 +115,14 @@ test('countdown stops when the screen leaves and re-reads the dashboard on a new
 });
 
 test('reward animations are one-shot and cleared from the DOM afterwards', () => {
-  const app = read('shinobi mini app', 'web', 'js', 'app.js');
+  const app = read('web', 'js', 'app.js');
   assert.match(app, /state\.freshClaim = !!payload\.claim\.claimed;/);
   assert.match(app, /classList\.remove\('is-fresh'\)/);
   assert.match(app, /state\.flash = null; \/\/ the reward card/);
 });
 
 test('animations are light and fully disabled under reduced motion', () => {
-  const css = read('shinobi mini app', 'web', 'css', 'app.css');
+  const css = read('web', 'css', 'app.css');
   const media = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/.exec(css);
   assert.ok(media, 'reduced-motion block exists');
   for (const selector of ['.btn-primary.claim', '.btn-primary.claim::after', '.claim-fx i', '.day .day-ico',
@@ -137,7 +137,7 @@ test('animations are light and fully disabled under reduced motion', () => {
 });
 
 test('the Konoha reward icons exist in the central icon set', () => {
-  const icons = read('shinobi mini app', 'web', 'js', 'icons.js');
+  const icons = read('web', 'js', 'icons.js');
   for (const glyph of ['🪙', '🔮', '📜', '🔥', '🔒', '🎉', '🕒']) {
     assert.ok(icons.includes(glyph), 'icons define ' + glyph);
   }

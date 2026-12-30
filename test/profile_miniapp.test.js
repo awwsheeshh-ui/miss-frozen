@@ -10,7 +10,7 @@ const root = path.resolve(__dirname, '..');
 const read = (...parts) => fs.readFileSync(path.join(root, ...parts), 'utf8');
 
 test('profile Mini App calls only the existing authenticated getProfile endpoint', () => {
-  const app = read('shinobi mini app', 'web', 'js', 'profile.js');
+  const app = read('web', 'js', 'profile.js');
   assert.match(app, /serverless\.call\('getProfile',\s*\{\}/);
   assert.doesNotMatch(app, /serverless\.call\('miniapp'/);
   assert.doesNotMatch(app, /user_id|telegram_id|initDataUnsafe\.user\.id/);
@@ -22,7 +22,7 @@ test('profile Mini App calls only the existing authenticated getProfile endpoint
 });
 
 test('profile renderer inserts bot data as text, not HTML', () => {
-  const app = read('shinobi mini app', 'web', 'js', 'profile.js');
+  const app = read('web', 'js', 'profile.js');
   assert.match(app, /node\.textContent\s*=\s*String\(text\)/);
   assert.doesNotMatch(app, /innerHTML\s*=/);
 });
@@ -69,7 +69,7 @@ test('profile UI loads from the bot-synced endpoint without trusting browser use
     createElement(tag) { return new FakeElement(tag); },
   };
 
-  vm.runInNewContext(read('shinobi mini app', 'web', 'js', 'profile.js'), {
+  vm.runInNewContext(read('web', 'js', 'profile.js'), {
     window: { Telegram: { WebApp: tg } },
     document,
   });
@@ -84,20 +84,20 @@ test('profile UI loads from the bot-synced endpoint without trusting browser use
 });
 
 test('full app root and /profile command page load their respective assets', () => {
-  const app = read('shinobi mini app', 'web', 'index.html');
+  const app = read('web', 'index.html');
   assert.match(app, /css\/app\.css/);
   assert.match(app, /js\/contract\.js/);
   assert.match(app, /js\/app\.js/);
-  assert.match(read('shinobi mini app', 'web', 'js', 'app.js'), /https:\/\/t\.me\/frozenblooded/);
+  assert.match(read('web', 'js', 'app.js'), /https:\/\/t\.me\/frozenblooded/);
 
-  const profile = read('shinobi mini app', 'web', 'profile.html');
+  const profile = read('web', 'profile.html');
   assert.match(profile, /\/css\/app\.css/);
   assert.match(profile, /\/css\/profile\.css/);
   assert.match(profile, /\/js\/profile\.js/);
   assert.match(profile, /https:\/\/t\.me\/frozenblooded/);
 
   const config = read('tgcloud.jsonc');
-  assert.match(config, /"source":\s*"new-mini-app"/);
+  assert.match(config, /"source":\s*"web"/);
   assert.match(config, /"from":\s*"\/profile"/);
   assert.match(config, /"to":\s*"\/profile\.html"/);
 });
