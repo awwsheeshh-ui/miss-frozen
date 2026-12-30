@@ -28,8 +28,8 @@ jobs:
         run: |
           test -f tgcloud.jsonc || { echo "::error::tgcloud.jsonc is missing from checkout"; exit 1; }
           git ls-files --error-unmatch tgcloud.jsonc >/dev/null || { echo "::error::tgcloud.jsonc is not tracked by Git"; exit 1; }
-          test -f "new mini app/index.html" || { echo "::error::new mini app/index.html is missing"; exit 1; }
-                    test -f "new mini app/js/contract.js" || { echo "::error::new mini app/js/contract.js is missing"; exit 1; }
+          test -f "new-mini-app/index.html" || { echo "::error::new-mini-app/index.html is missing"; exit 1; }
+          test -f "new-mini-app/js/contract.js" || { echo "::error::new-mini-app/js/contract.js is missing"; exit 1; }
           echo "TGCloud config and core Mini App files are present in the checkout."
       - name: Validate syntax, imports and run test suite
         run: npm run validate
