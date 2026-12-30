@@ -1,0 +1,2 @@
+# Deployment
+Serve the contents of new-mini-app/ from an HTTPS static host. Open index.html in a browser and enter 7878. Telegram integration uses the official Web Apps SDK when available. Configure the bot's menu URL separately only after reviewing the deployment. No bot token belongs in this directory. The PIN and date gate are not authentication: public source and static assets are readable. Use server-side authentication and date checks before delivering private content.

@@ -1,0 +1,2 @@
+# Asset guide
+Edit assets.json. Values are relative paths under new-mini-app/ or null. Add your own files in assets/ and use e.g. assets/track.mp3. Do not add private material to a public repository. Audio keys: home, letters, archive, surprises, capsule. Images: contract, may18, bouquet. Links: may18. Only use trusted HTTPS links. Null means no asset. Media is optional; playback requires a user tap.

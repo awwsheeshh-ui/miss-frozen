@@ -1,0 +1,18 @@
+{
+  "note": "Paths relative to new-mini-app/. Null means unavailable.",
+  "audio": {
+    "home": null,
+    "letters": null,
+    "archive": null,
+    "surprises": null,
+    "capsule": null
+  },
+  "images": {
+    "contract": null,
+    "may18": null,
+    "bouquet": null
+  },
+  "links": {
+    "may18": null
+  }
+}
