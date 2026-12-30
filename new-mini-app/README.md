@@ -1,6 +1,23 @@
-# Standalone mini app
-All changes stay in new-mini-app/. Existing web/ and bot code are untouched; no bot link or deployment is configured.
+# From ur Sheesh — standalone mini app
 
-The opening screen requires code 7878 on each page load and after tapping Lock. Wrong codes do not open the interface. This is a client-side privacy screen, NOT secure authentication: the code and static content can be inspected in source, and the repository is public. Do not put private content here. Real protection requires server-side authentication and protected content delivery.
+Open index.html through a local HTTP server or HTTPS static host. Enter 7878. Existing web/ and bot code are untouched. No deployment or bot linking has been performed.
 
-Serve the directory over HTTPS for Telegram. Home, letter envelopes, archive/surprise menus and capsule countdown are initial implementations. Most letter bodies, branching, artwork and surprise content remain placeholders pending verified transcription. No deployment or bot integration performed.
+## Included
+Pastel pink and white interface, PIN gate, four destinations, swipeable letter rail, envelope reveal, branching sleep/hurt/cry scenes, scrapbook entries, countdown, optional media controller and configurable artwork slots.
+
+## Editing
+- content.js: original text and recovered passages; preserve stable IDs when editing routes.
+- app.js: navigation and scene rendering.
+- assets.json: optional image, audio and link slots. See ASSETS.md.
+- style.css: responsive styling and reduced-motion support.
+- COVERAGE.md: missing or uncertain source content.
+- DEPLOYMENT.md: hosting instructions.
+- TESTING.md: test scope and device checklist.
+
+## Important limitations
+The PIN and date lock are cosmetic only. The code and content are visible in this public repository. Do not store private content here. Real authentication and date protection require a server.
+
+This is not a fully verified reproduction: several letters, original images, wishes, kisses and surprise pages remain incomplete. Missing content is marked rather than invented. Review against the source recording before publishing.
+
+## Local preview
+From this directory run `python -m http.server 8000` and open http://localhost:8000. Telegram integration requires an HTTPS URL configured separately in the bot.
