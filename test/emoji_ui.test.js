@@ -84,7 +84,7 @@ async function bootApp() {
   sandbox.scrollTo = () => {};
   vm.createContext(sandbox);
   for (const file of ['contract.js', 'icons.js', 'game.js', 'streak.js', 'app.js']) {
-    vm.runInContext(read('web', 'js', file), sandbox, { filename: 'web/js/' + file });
+    vm.runInContext(read('shinobi mini app', 'web', 'js', file), sandbox, { filename: 'web/js/' + file });
   }
   await new Promise((resolve) => setTimeout(resolve, 5));
   return { rootEl, app: sandbox.FBApp };
@@ -164,7 +164,7 @@ test('the icon registry defines every name the UI asks for', async () => {
   const sandbox = { module: { exports: {} } };
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
-  vm.runInContext(read('web', 'js', 'icons.js'), sandbox, { filename: 'web/js/icons.js' });
+  vm.runInContext(read('shinobi mini app', 'web', 'js', 'icons.js'), sandbox, { filename: 'web/js/icons.js' });
   const icons = sandbox.FBIcons;
   assert.ok(icons, 'FBIcons is exported');
 
