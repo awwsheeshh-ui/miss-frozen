@@ -1,6 +1,6 @@
-# From ur Sheesh — initial standalone mini app
-Only new-mini-app/ is changed. Existing web/ and bot code are untouched. No bot link or deployment configured.
+# Standalone mini app
+All changes stay in new-mini-app/. Existing web/ and bot code are untouched; no bot link or deployment is configured.
 
-Serve this directory as a static site over HTTPS for Telegram, or open index.html in a browser. No bot token belongs in client code.
+The opening screen requires code 7878 on each page load and after tapping Lock. Wrong codes do not open the interface. This is a client-side privacy screen, NOT secure authentication: the code and static content can be inspected in source, and the repository is public. Do not put private content here. Real protection requires server-side authentication and protected content delivery.
 
-Initial scope: home, letter introduction, archive and surprise menus, sleep letter opening and placeholder branches. Most content is still awaiting verified transcription. Capsule, artwork, audio, countdown and full interactions remain to be implemented. Content is in content.js. Do not put private content in public client files.
+Serve the directory over HTTPS for Telegram. Home, letter envelopes, archive/surprise menus and capsule countdown are initial implementations. Most letter bodies, branching, artwork and surprise content remain placeholders pending verified transcription. No deployment or bot integration performed.
