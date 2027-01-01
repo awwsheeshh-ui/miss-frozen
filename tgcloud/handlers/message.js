@@ -25,6 +25,7 @@ import { rememberInbound } from '../lib/reply_target.js';
 import { restorePetsOnFirstInteraction } from '../lib/pet/migration.js';
 import { handleQuoteCommand, parseQuoteCommand } from '../lib/quote_stickers.js';
 import { trackUserCommand } from '../lib/cleanup_track.js';
+import { handlePinterestMessage } from '../lib/pinterest/menu.js';
 
 export default async function (message, ctx) {
   // Command replies are sent as replies to the command message (60s window).
@@ -45,6 +46,9 @@ export default async function (message, ctx) {
       console.error('[pet migration hook]', e);
     }
   }
+
+  // /Pinterest (owner only, private chat). Everyone else passes through untouched.
+  if (await handlePinterestMessage(message)) return;
 
   // Fixed, whitelisted deep-link payloads from the Mini App.
   if (message.chat?.type === 'private') {
