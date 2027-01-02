@@ -67,18 +67,21 @@ function helpScreens() {
 
 const commandOf = (block) => String(block.text).trim().split(/\s+/)[0];
 
-test('/help quotes the requested command blocks around rich dividers', async () => {
+test('/help puts the requested command blocks in one expandable quote', async () => {
   const blocks = await welcome().buildUserHelpBlocks(user);
-  const quotes = blocks.filter((b) => b.type === 'blockquote');
-  assert.equal(quotes.length, 2, 'two quoted command blocks');
-  assert.deepEqual(quotes[0].blocks.map(commandOf), HELP_BLOCK_ONE);
-  assert.deepEqual(quotes[1].blocks.map(commandOf), HELP_BLOCK_TWO);
+  const quotes = blocks.filter((b) => b.type === 'expandable_blockquote');
+  assert.equal(quotes.length, 1, 'one expandable quote for the command list');
+  const inner = quotes[0].blocks;
+  const dividerAt = inner.findIndex((b) => b.type === 'divider');
+  assert.deepEqual(inner.slice(0, dividerAt).map(commandOf), HELP_BLOCK_ONE);
+  assert.deepEqual(inner.slice(dividerAt + 1).map(commandOf), HELP_BLOCK_TWO);
+  assert.ok(!blocks.some((b) => b.type === 'blockquote'), 'no plain quotes left on /help');
 
-  // quote → divider → quote → divider → /start /help /owner
+  // heading → expandable quote → divider → /start /help /owner → buttons
   assert.deepEqual(blocks.map((b) => b.type),
-    ['heading', 'blockquote', 'divider', 'blockquote', 'divider',
+    ['heading', 'expandable_blockquote', 'divider',
       'paragraph', 'paragraph', 'paragraph', 'buttons', 'buttons']);
-  const footer = blocks.slice(5, 8).map(commandOf);
+  const footer = blocks.slice(3, 6).map(commandOf);
   assert.deepEqual(footer, HELP_FOOTER);
   assert.doesNotMatch(JSON.stringify(blocks), /"type":"code"/);
 });
@@ -108,7 +111,7 @@ test('help keeps every command exactly once and never repeats an alias', () => {
   const seen = new Map();
   const collect = (blocks) => {
     for (const block of blocks) {
-      const paragraphs = block.type === 'blockquote' ? block.blocks : [block];
+      const paragraphs = block.type === 'blockquote' || block.type === 'expandable_blockquote' ? block.blocks : [block];
       for (const paragraph of paragraphs) {
         if (!paragraph || paragraph.type !== 'paragraph' || typeof paragraph.text !== 'string') continue;
         const cmd = commandOf(paragraph);

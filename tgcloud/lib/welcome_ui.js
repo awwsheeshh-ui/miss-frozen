@@ -36,6 +36,8 @@ async function botUsername() {
 
 /** Quoted block of already-built paragraph blocks. */
 const blockquote = (...blocks) => ({ type: 'blockquote', blocks });
+/** Collapsible quote (Bot API 10.5: blocks). Used for the /help command list. */
+const expandableQuote = (...blocks) => ({ type: 'expandable_blockquote', blocks });
 const urlText = (text, url) => ({ type: 'url', text, url });
 const BOT_NAME = '𝑴𝒊𝒔𝒔 𝑭𝒓❄️𝒛𝒆𝒏';
 
@@ -163,9 +165,8 @@ export async function buildUserHelpBlocks(_user, fromWelcome = false) {
 function gameBlocks(w) {
   return [
     head('🎮 𝐆𝐀𝐌𝐄 𝐂𝐎𝐌𝐌𝐀𝐍𝐃𝐒', 6),
-    quoteOf(HELP_BLOCK_ONE),
-    divider,
-    quoteOf(HELP_BLOCK_TWO),
+    // One expandable box: the two command groups, split by a divider inside it.
+    expandableQuote(...HELP_BLOCK_ONE.map(commandPara), divider, ...HELP_BLOCK_TWO.map(commandPara)),
     divider,
     ...HELP_FOOTER.map(commandPara),
     ...helpNav(w),
@@ -278,7 +279,7 @@ function plainBlocksText(blocks) {
   return (blocks || []).map((block) => {
     if (!block || typeof block !== 'object') return '';
     if (block.type === 'divider') return '────────────';
-    if (block.type === 'blockquote') return plainBlocksText(block.blocks);
+    if (block.type === 'blockquote' || block.type === 'expandable_blockquote') return plainBlocksText(block.blocks);
     if (block.type === 'heading' || block.type === 'paragraph') return plainRichText(block.text);
     return '';
   }).filter(Boolean).join('\n');
