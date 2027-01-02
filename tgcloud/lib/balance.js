@@ -7,12 +7,19 @@ import { pendingRewardTotal } from './map/pending.js';
 
 const isGroup = (chat) => chat.type === 'group' || chat.type === 'supergroup';
 
+// (chat, user) pairs already written by this process. The insert is idempotent,
+// so skipping a repeat is safe and saves a database round trip on every message.
+const seenMembers = new Set();
 export async function trackGroup(message) {
   if (!isGroup(message.chat)) return;
+  const key = `${message.chat.id}:${message.from.id}`;
+  if (seenMembers.has(key)) return;
   await db.run(sql`
     INSERT OR IGNORE INTO group_members (chat_id, telegram_id)
     VALUES (${message.chat.id}, ${message.from.id})
   `);
+  if (seenMembers.size >= 5000) seenMembers.clear();
+  seenMembers.add(key);
 }
 
 /**

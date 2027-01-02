@@ -16,6 +16,7 @@ import { handleMapCallback, isMapCallback } from '../lib/map/handler.js';
 import { handleSupportCallback } from '../lib/support_inbox.js';
 import { handlePetCallback } from '../lib/pet/ui.js';
 import { restorePetsOnFirstInteraction } from '../lib/pet/migration.js';
+import { handlePinterestCallback } from '../lib/pinterest/menu.js';
 
 export default async function (cq) {
   // First interaction can be a button tap: restore legacy pets before routing.
@@ -40,6 +41,7 @@ export default async function (cq) {
   };
 
   try {
+    if (await handlePinterestCallback(cq)) return;
     if (await handleSupportCallback(cq)) return;
     // Combat callbacks first so no other handler can claim or delay them.
     if (isCloneCallback(cq.data)) return handleCloneCallback(cq);

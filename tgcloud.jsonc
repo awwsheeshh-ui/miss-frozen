@@ -26,6 +26,7 @@
     "recover_scheduled_jobs": { "task": "recoverScheduledJobs", "cron": "*/5 * * * *" },
     "message_cleanup": { "task": "processMessageCleanup", "cron": "* * * * *" },
     "daily_cycle_rollover": { "task": "rolloverDailyCycle", "cron": "30 18 * * *" },
-    "claim_reminders": { "task": "sendClaimReminders", "cron": "30 4 * * *" }
+    "claim_reminders": { "task": "sendClaimReminders", "cron": "30 4 * * *" },
+    "pinterest_publish_due": { "task": "pinterestPublishDue", "cron": "*/5 * * * *" }
   }
 }

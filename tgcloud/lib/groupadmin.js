@@ -79,9 +79,17 @@ export async function canManageGroup(chatId, userId) {
   return (await liveAdmin(chatId, userId)) === true;
 }
 
+// Per-process cache of the /eco switch. Changes made in this process take effect
+// at once (the cache is cleared); other instances pick a change up within 30s.
+const LOCK_TTL_MS = 30_000;
+const lockCache = new Map();
 export async function economyLocked(chatId) {
+  const hit = lockCache.get(chatId);
+  if (hit && Date.now() - hit.at < LOCK_TTL_MS) return hit.locked;
   const s = await db.select().from(GS).where(eq(GS.chatId, chatId)).get();
-  return !!s && s.economyEnabled === 0;
+  const locked = !!s && s.economyEnabled === 0;
+  lockCache.set(chatId, { locked, at: Date.now() });
+  return locked;
 }
 
 // Anonymous admins / channel posts have no real user to verify.
@@ -126,6 +134,7 @@ async function handleEco(message) {
       target: GS.chatId,
       set: { economyEnabled: enabled, updatedBy: from.id, updatedAt: nowSec() },
     }).run();
+  lockCache.delete(chat.id);
 
   if (enabled) {
     await say(chat.id, [para('✅ Economy is ON for this group.')], 'Economy is ON for this group.');
