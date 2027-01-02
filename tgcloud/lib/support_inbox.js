@@ -6,7 +6,6 @@ import { ADMIN_IDS } from './topic_config.js';
 import { saveSupportGroup, supportGroupId, supportOwnerTopicId } from './support_group.js';
 import { escapeHtml } from './texts.js';
 
-const CONFIRMATION = 'ʏᴏᴜʀ ᴍᴇꜱꜱᴀɢᴇ ʜᴀꜱ ʙᴇᴇɴ ꜰᴏʀᴡᴀʀᴅᴇᴅ ᴛᴏ <a href="https://t.me/frozenblooded">𝑭𝒓❄️𝒛𝒆𝒏 𝑩𝒍𝒐𝒐𝒅𝒆𝒅</a>. ᴘʟᴇᴀꜱᴇ ᴡᴀɪᴛ ꜰᴏʀ ᴀ ʀᴇᴘʟʏ.';
 const isAuthorized = (userId) => ADMIN_IDS.includes(Number(userId));
 const nowSec = () => Math.floor(Date.now() / 1000);
 import { BOT_USERNAME } from './config.js';
@@ -842,25 +841,6 @@ export async function handleSupportMessage(message) {
     console.error('Support message forwarding failed:', error?.description || error?.message || 'unknown error');
     try { await api.sendMessage({ chat_id: message.chat.id, text: 'I could not send that message to support. Please try again later.' }); } catch (_) {}
     return true;
-  }
-
-  try {
-    const newConfirmation = await api.sendRichMessage({
-      chat_id: message.chat.id,
-      rich_message: {
-        html: `<p>${escapeHtml(CONFIRMATION)}</p><tg-button-row align="center"><tg-button type="callback_data" style="danger" data="si:pause_msg:${message.from.id}">⏸ Pause conversation</tg-button></tg-button-row>`,
-      },
-    });
-    const previousId = convo.lastConfirmationMessageId;
-    await db.update(supportConversations).set({
-      lastConfirmationMessageId: newConfirmation.message_id,
-      updatedAt: nowSec(),
-    }).where(eq(supportConversations.userId, message.from.id)).run();
-    if (previousId) {
-      try { await api.deleteMessage({ chat_id: message.chat.id, message_id: previousId }); } catch (_) {}
-    }
-  } catch (error) {
-    console.error('Support delivery receipt update failed:', error?.description || error?.message || 'unknown error');
   }
 
   try {
