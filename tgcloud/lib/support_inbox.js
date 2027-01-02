@@ -455,20 +455,25 @@ async function refreshConversationProfile(user) {
 }
 
 /**
- * Support inbox switch. OFF: group @mentions and replies to the bot are not
- * forwarded to support, and /owner, /awwsheesh and support callbacks are not
- * intercepted, so every message reaches the normal command handlers.
- * Set to true to bring the support inbox back.
+ * Contact-owner switch. ON: the /owner command and the contact menu work in
+ * private chat, and a user's own private messages reach the owner only during
+ * an active contact conversation.
  */
-export const SUPPORT_INBOX_ENABLED = false;
+export const SUPPORT_INBOX_ENABLED = true;
+
+/**
+ * Group forwarding switch. OFF: group @mentions and replies to the bot are never
+ * sent to support, so group conversation reaches the normal command handlers.
+ */
+export const SUPPORT_GROUP_FORWARDING_ENABLED = false;
 
 export async function handleSupportCommand(message) {
   if (!SUPPORT_INBOX_ENABLED) return false;
   const text = String(message.text || '').trim();
   const command = text.split(/[\s@]/)[0].toLowerCase();
   if (command !== '/owner' && command !== '/awwsheesh') return false;
-  // Intentionally swallow the command in groups; /awwsheesh remains silent there.
-  if (message.chat?.type !== 'private') return true;
+  // Groups are never intercepted: the command falls through to normal routing.
+  if (message.chat?.type !== 'private') return false;
   if (!message.from || message.from.is_bot) return true;
   try {
     const convo = await refreshConversationProfile(message.from);
@@ -797,7 +802,9 @@ async function handleGroupSupportMessage(message) {
 export async function handleSupportMessage(message) {
   if (!SUPPORT_INBOX_ENABLED) return false;
   if (!message.from || message.from.is_bot) return false;
-  if (isGroupMessage(message)) return handleGroupSupportMessage(message);
+  if (isGroupMessage(message)) {
+    return SUPPORT_GROUP_FORWARDING_ENABLED ? handleGroupSupportMessage(message) : false;
+  }
   if (message.chat?.type !== 'private') return false;
 
   let convo;
