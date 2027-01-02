@@ -19,7 +19,8 @@ import {
   handleCustomStakeText,
 } from '../lib/games/handler.js';
 import { handleMapCommand } from '../lib/map/handler.js';
-import { handleSupportCommand, handleSupportMessage, handleSupportAdminReply } from '../lib/support_inbox.js';
+import { handleSupportCommand, handleSupportMessage, handleSupportAdminReply, handleSetInboxCommand } from '../lib/support_inbox.js';
+import { loadSupportGroup } from '../lib/support_group.js';
 import { handleCouponWizardText } from '../lib/coupons.js';
 import { rememberInbound } from '../lib/reply_target.js';
 import { restorePetsOnFirstInteraction } from '../lib/pet/migration.js';
@@ -44,6 +45,9 @@ async function route(message, ctx) {
       console.error('[pet migration hook]', e);
     }
   }
+
+  // /setinbox (owner only, run in the inbox group). Handled before any other route.
+  if (await handleSetInboxCommand(message)) return;
 
   // /Pinterest (owner only, private chat). Everyone else passes through untouched.
   if (await handlePinterestMessage(message)) return;
@@ -146,6 +150,7 @@ async function route(message, ctx) {
 // That database write runs alongside routing instead of before it, and is awaited
 // before the handler returns, so it is never lost. Ordinary group messages are not recorded.
 export default async function (message, ctx) {
+  await loadSupportGroup(); // cheap, cached: keeps the inbox group current for cleanup and routing
   const tracked = trackUserCommand(message);
   try {
     return await route(message, ctx);
