@@ -32,7 +32,8 @@ const commandList = (cmds) => cmds
 export function helpText(user) {
   const blocks = [
     `🎮 <b>GAME COMMANDS</b>`,
-    `<blockquote expandable>${commandList(BLOCK_ONE)}\n\n${commandList(BLOCK_TWO)}</blockquote>`,
+    `<blockquote expandable>${commandList(BLOCK_ONE)}</blockquote>`,
+    `<blockquote expandable>${commandList(BLOCK_TWO)}</blockquote>`,
     commandList(BLOCK_THREE),
   ];
   let text = blocks.join('\n\n');
