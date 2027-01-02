@@ -49,8 +49,11 @@ export async function handleGroupReplyToBot(message) {
     if (!isGroupChat(message.chat)) return false;
     const rt = message.reply_to_message;
     if (!rt) return false;
+    // Only a bot's message can be an announce post. Checking this first means a
+    // reply to a person (/kill, /rob, /gift ...) makes no Bot API call at all.
+    if (!rt.from || !rt.from.is_bot) return false;
     const botId = (await api.getMe()).id;
-    if (!rt.from || rt.from.id !== botId) return false;
+    if (rt.from.id !== botId) return false;
     if (!message.from || message.from.is_bot) return false;
 
     // Only care about announced messages

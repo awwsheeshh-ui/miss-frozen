@@ -27,13 +27,11 @@ import { handleQuoteCommand, parseQuoteCommand } from '../lib/quote_stickers.js'
 import { trackUserCommand } from '../lib/cleanup_track.js';
 import { handlePinterestMessage } from '../lib/pinterest/menu.js';
 
-export default async function (message, ctx) {
+async function route(message, ctx) {
   // Command replies are sent as replies to the command message (60s window).
   if (String(message?.text || '').trim().startsWith('/')) rememberInbound(message);
 
-  // Group commands addressed to this bot are removed with the bot's replies
-  // (10 minutes). Ordinary group messages are never recorded.
-  await trackUserCommand(message);
+  // (Group command tracking is started by the default export below, alongside routing.)
 
   // First interaction: restore the pets this user owned in the legacy economy.db
   // (one primary-key lookup once the user is marked processed).
@@ -142,4 +140,16 @@ export default async function (message, ctx) {
 
   if (await handleGroupAdminCommand(message)) return; // /eco
   await handleEconomyCommand(message, ctx);
+}
+
+// Group commands addressed to this bot are removed with the bot's replies (10 minutes).
+// That database write runs alongside routing instead of before it, and is awaited
+// before the handler returns, so it is never lost. Ordinary group messages are not recorded.
+export default async function (message, ctx) {
+  const tracked = trackUserCommand(message);
+  try {
+    return await route(message, ctx);
+  } finally {
+    await tracked;
+  }
 }
