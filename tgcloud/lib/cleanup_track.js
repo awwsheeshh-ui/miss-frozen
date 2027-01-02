@@ -13,7 +13,7 @@ import { db } from 'sdk';
 import { sql } from 'sdk/db';
 import { unixNow } from './scheduling/time.js';
 import { ensureSchedulingSchema } from './scheduling/jobs.js';
-import { SUPPORT_GROUP_ID } from './topic_config.js';
+import { supportGroupId } from './support_group.js';
 import { BOT_USERNAME } from './config.js';
 
 export const CLEAN_AFTER = 600; // 10 minutes, measured from the sending time
@@ -31,7 +31,7 @@ const describe = (e) => e?.description || e?.message || String(e);
 /** Only real group chats (negative ids) other than the support group. */
 export function isCleanableChat(chatId) {
   const id = Number(chatId);
-  return Number.isInteger(id) && id < 0 && id !== Number(SUPPORT_GROUP_ID);
+  return Number.isInteger(id) && id < 0 && id !== Number(supportGroupId());
 }
 
 /** Record one message for deletion. Idempotent per (chat, message). */

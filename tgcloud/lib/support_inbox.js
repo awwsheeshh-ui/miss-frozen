@@ -1,8 +1,9 @@
 import { db } from 'sdk';
-import { eq, and } from 'sdk/db';
+import { eq, and, sql } from 'sdk/db';
 import { supportConversations, supportMessageLinks, topicSettings } from '../schema.js';
 import { api } from './message_api.js';
-import { ADMIN_IDS, SUPPORT_GROUP_ID, SUPPORT_USERS_TOPIC_ID } from './topic_config.js';
+import { ADMIN_IDS } from './topic_config.js';
+import { saveSupportGroup, supportGroupId, supportOwnerTopicId } from './support_group.js';
 import { escapeHtml } from './texts.js';
 
 const CONFIRMATION = 'ʏᴏᴜʀ ᴍᴇꜱꜱᴀɢᴇ ʜᴀꜱ ʙᴇᴇɴ ꜰᴏʀᴡᴀʀᴅᴇᴅ ᴛᴏ <a href="https://t.me/frozenblooded">𝑭𝒓❄️𝒛𝒆𝒏 𝑩𝒍𝒐𝒐𝒅𝒆𝒅</a>. ᴘʟᴇᴀꜱᴇ ᴡᴀɪᴛ ꜰᴏʀ ᴀ ʀᴇᴘʟʏ.';
@@ -15,11 +16,11 @@ const UNBAN_PROMPT_TTL = 10 * 60;
 const TELEGRAM_MESSAGE_LINK_RE = /(?:https?:\/\/)?(?:www\.)?(?:t\.me|telegram\.me)\/(?:c\/\d+\/\d+(?:\/\d+)?|s\/[A-Za-z0-9_]{5,}\/\d+(?:\/\d+)?|[A-Za-z0-9_]{5,}\/\d+(?:\/\d+)?)(?:\?[^\s<>]*)?/gi;
 
 function supportReady() {
-  return Number.isSafeInteger(SUPPORT_GROUP_ID) && SUPPORT_GROUP_ID < 0;
+  return Number.isSafeInteger(supportGroupId()) && supportGroupId() < 0;
 }
 
 function ownerTopicReady() {
-  return supportReady() && Number.isSafeInteger(SUPPORT_USERS_TOPIC_ID) && SUPPORT_USERS_TOPIC_ID > 0;
+  return supportReady() && Number.isSafeInteger(supportOwnerTopicId()) && supportOwnerTopicId() > 0;
 }
 
 function displayNameOf(user) {
@@ -88,11 +89,11 @@ async function ensureSharedGroupTopic() {
   }
 
   try {
-    const chat = await api.getChat({ chat_id: SUPPORT_GROUP_ID });
+    const chat = await api.getChat({ chat_id: supportGroupId() });
     if (chat.type !== 'supergroup' || chat.is_forum !== true) {
       throw new Error('The configured support chat must be a supergroup with Topics enabled.');
     }
-    const topic = await api.createForumTopic({ chat_id: SUPPORT_GROUP_ID, name: 'Group Messages' });
+    const topic = await api.createForumTopic({ chat_id: supportGroupId(), name: 'Group Messages' });
     const threadId = Number(topic?.message_thread_id);
     if (!Number.isSafeInteger(threadId) || threadId <= 0) {
       throw new Error('Telegram did not return the shared group topic ID.');
@@ -215,7 +216,7 @@ async function resolveTelegramMessageLink(rawUrl) {
   if (!Number.isSafeInteger(Number(chatId)) || (chat?.type !== 'group' && chat?.type !== 'supergroup')) {
     throw new Error('The link must point to a group or supergroup that the bot can access.');
   }
-  if (Number(chatId) === SUPPORT_GROUP_ID) throw new Error('Choose a message from the destination group, not the support inbox.');
+  if (Number(chatId) === supportGroupId()) throw new Error('Choose a message from the destination group, not the support inbox.');
   return { chatId: Number(chatId), threadId: target.threadId || null, messageId: target.messageId };
 }
 
@@ -255,7 +256,7 @@ async function ensureTopicIntro(userId, convo) {
 
   try {
     const sent = await api.sendRichMessage({
-      chat_id: SUPPORT_GROUP_ID,
+      chat_id: supportGroupId(),
       message_thread_id: convo.threadId,
       rich_message: {
         blocks: topicIntroBlocks(userId, convo.displayName, convo.username, convo.createdAt, convo.isBanned),
@@ -276,7 +277,7 @@ async function refreshTopicIntro(userId, convo) {
   if (!convo?.introMessageId || convo.introMessageId < 1 || !convo.threadId) return;
   try {
     await api.editMessageText({
-      chat_id: SUPPORT_GROUP_ID,
+      chat_id: supportGroupId(),
       message_id: convo.introMessageId,
       rich_message: {
         blocks: topicIntroBlocks(userId, convo.displayName, convo.username, convo.createdAt, convo.isBanned),
@@ -366,12 +367,12 @@ async function createOrGetTopic(user) {
 
   let topic;
   try {
-    const chat = await api.getChat({ chat_id: SUPPORT_GROUP_ID });
+    const chat = await api.getChat({ chat_id: supportGroupId() });
     if (chat.type !== 'supergroup' || chat.is_forum !== true) {
       throw new Error('The configured support chat must be a supergroup with Topics enabled.');
     }
     topic = await api.createForumTopic({
-      chat_id: SUPPORT_GROUP_ID,
+      chat_id: supportGroupId(),
       name: topicNameOf(displayName, username),
     });
   } catch (error) {
@@ -406,7 +407,7 @@ async function ensureConversation(user) {
     if (renamed) {
       try {
         await api.editForumTopic({
-          chat_id: SUPPORT_GROUP_ID,
+          chat_id: supportGroupId(),
           message_thread_id: existing.threadId,
           name: topicNameOf(displayName, username),
         });
@@ -436,7 +437,7 @@ async function refreshConversationProfile(user) {
     let renameSucceeded = true;
     try {
       await api.editForumTopic({
-        chat_id: SUPPORT_GROUP_ID,
+        chat_id: supportGroupId(),
         message_thread_id: existing.threadId,
         name: topicNameOf(displayName, username),
       });
@@ -500,7 +501,7 @@ async function handleOwnerSupportAction(cq, action, userId) {
     await answer(cq, 'Only the owner can use this control.', true);
     return true;
   }
-  if (!supportReady() || cq.message?.chat?.id !== SUPPORT_GROUP_ID || cq.message?.chat?.type !== 'supergroup') {
+  if (!supportReady() || cq.message?.chat?.id !== supportGroupId() || cq.message?.chat?.type !== 'supergroup') {
     await answer(cq, 'This control is only available in the support group.', true);
     return true;
   }
@@ -514,7 +515,7 @@ async function handleOwnerSupportAction(cq, action, userId) {
     await answer(cq, 'This control belongs to a different user topic.', true);
     return true;
   }
-  if (action === 'unbanreq' && (!ownerTopicReady() || cq.message.message_thread_id !== SUPPORT_USERS_TOPIC_ID)) {
+  if (action === 'unbanreq' && (!ownerTopicReady() || cq.message.message_thread_id !== supportOwnerTopicId())) {
     await answer(cq, 'Unban requests can only be handled in the users topic.', true);
     return true;
   }
@@ -536,7 +537,7 @@ async function handleOwnerSupportAction(cq, action, userId) {
     }
     try {
       await api.editMessageText({
-        chat_id: SUPPORT_GROUP_ID,
+        chat_id: supportGroupId(),
         message_id: cq.message.message_id,
         rich_message: {
           html: `<p><b>#unbanreq · resolved</b></p><p>User ID: <code>${userId}</code></p><tg-button-row align="center"><tg-button type="disabled" style="success">✅ Unbanned</tg-button></tg-button-row>`,
@@ -643,8 +644,8 @@ async function submitUnbanRequest(message, convo) {
 
   try {
     await api.sendRichMessage({
-      chat_id: SUPPORT_GROUP_ID,
-      message_thread_id: SUPPORT_USERS_TOPIC_ID,
+      chat_id: supportGroupId(),
+      message_thread_id: supportOwnerTopicId(),
       rich_message: { html },
     });
   } catch (error) {
@@ -742,7 +743,7 @@ export async function handleSupportCallback(cq) {
 
 async function handleGroupSupportMessage(message) {
   if (!isGroupMessage(message) || !message.from || message.from.is_bot) return false;
-  if (Number(message.chat.id) === SUPPORT_GROUP_ID || !isSupportTrigger(message)) return false;
+  if (Number(message.chat.id) === supportGroupId() || !isSupportTrigger(message)) return false;
 
   try {
     const existing = await getConversation(message.from.id);
@@ -753,7 +754,7 @@ async function handleGroupSupportMessage(message) {
 
     const threadId = await ensureSharedGroupTopic();
     const forwarded = await api.forwardMessage({
-      chat_id: SUPPORT_GROUP_ID,
+      chat_id: supportGroupId(),
       message_thread_id: threadId,
       from_chat_id: message.chat.id,
       message_id: message.message_id,
@@ -770,7 +771,7 @@ async function handleGroupSupportMessage(message) {
 
     const name = escapeHtml(displayNameOf(message.from));
     const prompt = await api.sendMessage({
-      chat_id: SUPPORT_GROUP_ID,
+      chat_id: supportGroupId(),
       message_thread_id: threadId,
       text: `<b>User:</b> <a href="tg://user?id=${message.from.id}">${name}</a> — reply to this message to answer in the group.`,
       parse_mode: 'HTML',
@@ -832,7 +833,7 @@ export async function handleSupportMessage(message) {
   let copied;
   try {
     copied = await api.copyMessage({
-      chat_id: SUPPORT_GROUP_ID,
+      chat_id: supportGroupId(),
       message_thread_id: convo.threadId,
       from_chat_id: message.chat.id,
       message_id: message.message_id,
@@ -885,7 +886,7 @@ async function handleLinkDirectedReply(message, context, rawUrl) {
       const text = removeTelegramMessageLinks(message.text);
       if (!text) {
         await api.sendMessage({
-          chat_id: SUPPORT_GROUP_ID,
+          chat_id: supportGroupId(),
           message_thread_id: context.threadId,
           text: 'Add your reply text before or after the Telegram message link.',
         });
@@ -928,7 +929,7 @@ async function handleLinkDirectedReply(message, context, rawUrl) {
       sourceThreadId: target.threadId,
     });
     await api.sendMessage({
-      chat_id: SUPPORT_GROUP_ID,
+      chat_id: supportGroupId(),
       text: '✅ Delivered as a reply to the linked group message.',
       message_thread_id: context.threadId,
     });
@@ -936,7 +937,7 @@ async function handleLinkDirectedReply(message, context, rawUrl) {
     console.error('Link-directed group reply failed:', error?.description || error?.message || 'unknown error');
     try {
       await api.sendMessage({
-        chat_id: SUPPORT_GROUP_ID,
+        chat_id: supportGroupId(),
         text: `⚠️ Could not deliver that group reply: ${error?.description || error?.message || 'check the message link and bot permissions.'}`,
         message_thread_id: context.threadId,
       });
@@ -947,7 +948,7 @@ async function handleLinkDirectedReply(message, context, rawUrl) {
 
 export async function handleSupportAdminReply(message) {
   if (!SUPPORT_INBOX_ENABLED) return false;
-  if (!supportReady() || message.chat?.id !== SUPPORT_GROUP_ID || message.chat?.type !== 'supergroup') return false;
+  if (!supportReady() || message.chat?.id !== supportGroupId() || message.chat?.type !== 'supergroup') return false;
   if (!message.message_thread_id) return false;
 
   try {
@@ -965,7 +966,7 @@ export async function handleSupportAdminReply(message) {
       await db.update(supportConversations).set({ status, updatedAt: nowSec() })
         .where(eq(supportConversations.userId, convo.userId)).run();
       await api.sendRichMessage({
-        chat_id: SUPPORT_GROUP_ID,
+        chat_id: supportGroupId(),
         message_thread_id: convo.threadId,
         rich_message: { html: `<p>Support conversation ${status}. The user can reopen it with /owner → Start / Resume.</p>` },
       });
@@ -974,7 +975,7 @@ export async function handleSupportAdminReply(message) {
 
     if (!convo && (adminCommand === '/support_pause' || adminCommand === '/support_stop')) {
       await api.sendMessage({
-        chat_id: SUPPORT_GROUP_ID,
+        chat_id: supportGroupId(),
         message_thread_id: threadId,
         text: 'This is the shared group inbox; pause/stop controls are only available in a user’s DM topic.',
       });
@@ -998,7 +999,7 @@ export async function handleSupportAdminReply(message) {
     const targetLinks = telegramMessageLinks(message);
     if (targetLinks.length > 1) {
       await api.sendMessage({
-        chat_id: SUPPORT_GROUP_ID,
+        chat_id: supportGroupId(),
         message_thread_id: context.threadId,
         text: '⚠️ Include exactly one Telegram group message link in a reply.',
       });
@@ -1009,7 +1010,7 @@ export async function handleSupportAdminReply(message) {
     // User requirement: Owner replies are sent even if convo is paused or user is banned
     if (isSharedGroupTopic && !replyLink) {
       await api.sendMessage({
-        chat_id: SUPPORT_GROUP_ID,
+        chat_id: supportGroupId(),
         message_thread_id: threadId,
         text: 'Reply to a forwarded group message or its prompt, or include one Telegram message link to choose the target.',
       });
@@ -1038,8 +1039,77 @@ export async function handleSupportAdminReply(message) {
   } catch (error) {
     console.error('Support admin reply failed:', error?.description || error?.message || 'unknown error');
     if (message.from && isAuthorized(message.from.id)) {
-      try { await api.sendMessage({ chat_id: SUPPORT_GROUP_ID, message_thread_id: message.message_thread_id, text: 'Could not deliver that reply. Check the target message and the bot’s permissions.' }); } catch (_) {}
+      try { await api.sendMessage({ chat_id: supportGroupId(), message_thread_id: message.message_thread_id, text: 'Could not deliver that reply. Check the target message and the bot’s permissions.' }); } catch (_) {}
     }
+  }
+  return true;
+}
+
+/**
+ * /setinbox (owner only, run inside a forum supergroup). Makes that group the
+ * support inbox: every user gets their own topic there, and an "Owner requests"
+ * topic is created for the owner-only controls. Returns true when the message
+ * was a /setinbox command, so it is never routed anywhere else.
+ */
+export async function handleSetInboxCommand(message) {
+  const first = String(message.text || '').trim().split(/\s+/)[0].toLowerCase();
+  const [command, target = ''] = first.split('@');
+  if (command !== '/setinbox') return false;
+  if (target && target !== String(BOT_USERNAME || '').toLowerCase()) return false; // addressed to another bot
+  if (!isAuthorized(message.from?.id)) return true; // owner only: silent for everyone else
+
+  const chatId = Number(message.chat?.id);
+  const reply = (text) => api.sendMessage({
+    chat_id: chatId,
+    text,
+    ...(message.message_thread_id ? { message_thread_id: message.message_thread_id } : {}),
+  }).catch(() => {});
+
+  if (message.chat?.type === 'private') {
+    await reply('Run /setinbox inside the group you want to use as the support inbox.');
+    return true;
+  }
+  if (message.chat?.type !== 'supergroup') {
+    await reply('Run /setinbox in a supergroup with Topics enabled.');
+    return true;
+  }
+
+  try {
+    const chat = await api.getChat({ chat_id: chatId });
+    if (chat?.is_forum !== true) {
+      await reply('Turn on Topics in this group first (Group settings → Topics), then run /setinbox again.');
+      return true;
+    }
+
+    const previousGroup = supportGroupId();
+    let ownerThreadId = previousGroup === chatId ? supportOwnerTopicId() : null;
+    if (!ownerThreadId || ownerThreadId <= 0) {
+      let ownerTopic;
+      try {
+        ownerTopic = await api.createForumTopic({ chat_id: chatId, name: 'Owner requests' });
+      } catch (_) {
+        ownerTopic = null;
+      }
+      ownerThreadId = Number(ownerTopic?.message_thread_id);
+      if (!Number.isSafeInteger(ownerThreadId) || ownerThreadId <= 0) {
+        await reply('I could not create topics in this group. Make me an admin with the "Manage Topics" right, then run /setinbox again.');
+        return true;
+      }
+    }
+
+    if (previousGroup !== chatId) {
+      // Existing user topics belong to the old group. Clear them so the next
+      // message from each user opens a fresh topic in this group.
+      await db.run(sql`UPDATE support_conversations SET thread_id = NULL, status = 'stopped', intro_message_id = NULL,
+        last_confirmation_message_id = NULL, updated_at = ${nowSec()} WHERE thread_id IS NOT NULL`);
+      await db.run(sql`DELETE FROM topic_settings WHERE setting_key = ${SHARED_GROUP_TOPIC_KEY}`);
+    }
+
+    await saveSupportGroup({ chatId, ownerTopicThreadId: ownerThreadId });
+    await reply('✅ This group is now the support inbox. Each user gets their own topic here.');
+  } catch (error) {
+    console.error('setinbox failed:', error?.description || error?.message || 'unknown error');
+    await reply('Could not set the support inbox. Make sure I am an admin in this group, then try again.');
   }
   return true;
 }

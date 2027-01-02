@@ -26,6 +26,7 @@ await db.run(sql.raw(`CREATE TABLE IF NOT EXISTS announce_sessions (
   send_dms INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER
 )`));
+await db.run(sql.raw(`CREATE TABLE IF NOT EXISTS topic_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL)`));
 await db.run(sql.raw(`CREATE TABLE IF NOT EXISTS cleanup (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   chat_id INTEGER NOT NULL,
@@ -61,6 +62,22 @@ assert.ok(lowerSuffix.length > 0, 'the @suffix is matched case-insensitively');
 
 assert.equal((await run('/inventory@SomeOtherBot')).length, 0, 'a command for another bot is ignored');
 assert.equal((await run('Hi')).length, 0, 'plain "Hi" in a group is not a command and is not forwarded');
+
+// /claim must answer in a group whether or not it is addressed to the bot. Both
+// forms get the same prompt, with the group claim button.
+for (const text of ['/claim', '/claim@Konohalife_bot', '/daily', '/daily@Konohalife_bot']) {
+  const replies = await run(text);
+  assert.equal(replies.length, 1, `group ${text} gets exactly one reply`);
+  assert.equal(replies[0][1].chat_id, group.id, `group ${text} replies in the group`);
+  assert.match(replies[0][1].rich_message?.html || '', /tg-button/, `group ${text} has the claim button`);
+}
+
+// /kill answers in a group in both forms.
+for (const text of ['/kill', '/kill@Konohalife_bot']) {
+  const replies = await run(text);
+  assert.ok(replies.length > 0, `group ${text} gets a reply`);
+  assert.ok(replies.every(([, p]) => p.chat_id === group.id), `group ${text} replies in the group`);
+}
 
 // The DM path keeps working.
 sent.length = 0;
