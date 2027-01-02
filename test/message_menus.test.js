@@ -67,21 +67,19 @@ function helpScreens() {
 
 const commandOf = (block) => String(block.text).trim().split(/\s+/)[0];
 
-test('/help puts the requested command blocks in one expandable quote', async () => {
+test('/help keeps the two command groups as separate expandable quotes', async () => {
   const blocks = await welcome().buildUserHelpBlocks(user);
   const quotes = blocks.filter((b) => b.type === 'expandable_blockquote');
-  assert.equal(quotes.length, 1, 'one expandable quote for the command list');
-  const inner = quotes[0].blocks;
-  const dividerAt = inner.findIndex((b) => b.type === 'divider');
-  assert.deepEqual(inner.slice(0, dividerAt).map(commandOf), HELP_BLOCK_ONE);
-  assert.deepEqual(inner.slice(dividerAt + 1).map(commandOf), HELP_BLOCK_TWO);
+  assert.equal(quotes.length, 2, 'two expandable quotes, one per command group');
+  assert.deepEqual(quotes[0].blocks.map(commandOf), HELP_BLOCK_ONE);
+  assert.deepEqual(quotes[1].blocks.map(commandOf), HELP_BLOCK_TWO);
   assert.ok(!blocks.some((b) => b.type === 'blockquote'), 'no plain quotes left on /help');
 
-  // heading → expandable quote → divider → /start /help /owner → buttons
+  // heading → quote → divider → quote → divider → /start /help /owner → buttons
   assert.deepEqual(blocks.map((b) => b.type),
-    ['heading', 'expandable_blockquote', 'divider',
+    ['heading', 'expandable_blockquote', 'divider', 'expandable_blockquote', 'divider',
       'paragraph', 'paragraph', 'paragraph', 'buttons', 'buttons']);
-  const footer = blocks.slice(3, 6).map(commandOf);
+  const footer = blocks.slice(5, 8).map(commandOf);
   assert.deepEqual(footer, HELP_FOOTER);
   assert.doesNotMatch(JSON.stringify(blocks), /"type":"code"/);
 });

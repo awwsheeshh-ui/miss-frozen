@@ -165,8 +165,10 @@ export async function buildUserHelpBlocks(_user, fromWelcome = false) {
 function gameBlocks(w) {
   return [
     head('🎮 𝐆𝐀𝐌𝐄 𝐂𝐎𝐌𝐌𝐀𝐍𝐃𝐒', 6),
-    // One expandable box: the two command groups, split by a divider inside it.
-    expandableQuote(...HELP_BLOCK_ONE.map(commandPara), divider, ...HELP_BLOCK_TWO.map(commandPara)),
+    // Two collapsible command groups, as before, split by the divider.
+    expandableQuote(...HELP_BLOCK_ONE.map(commandPara)),
+    divider,
+    expandableQuote(...HELP_BLOCK_TWO.map(commandPara)),
     divider,
     ...HELP_FOOTER.map(commandPara),
     ...helpNav(w),
