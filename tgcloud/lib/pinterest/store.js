@@ -1,7 +1,8 @@
 // Pinterest scheduler persistence. Lightweight metadata only: originals live in
 // the private storage channel. Tables are created at runtime, the same way
 // scheduling/jobs.js does, so schema.js compilation is not affected.
-import { db, sql } from 'sdk';
+import { db } from 'sdk';
+import { sql } from 'sdk/db';
 import { unixNow } from '../scheduling/time.js';
 import { PUBLISH_LEASE_SEC } from './config.js';
 
